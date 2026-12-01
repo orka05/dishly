@@ -10,6 +10,8 @@ export interface RecipeCard {
 }
 
 export interface RecipeDetails extends RecipeCard {
+  readonly authorUsername: string;
+  readonly authorProfileAvailable: boolean;
   readonly description: string | null;
   readonly ingredients: readonly {
     readonly position: number;

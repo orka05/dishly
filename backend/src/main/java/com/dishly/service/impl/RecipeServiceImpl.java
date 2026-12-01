@@ -42,6 +42,8 @@ public class RecipeServiceImpl implements RecipeService {
             return new RecipeDetails(
                     card.id(),
                     card.title(),
+                    summary.authorUsername(),
+                    summary.authorProfileAvailable(),
                     summary.description(),
                     card.coverImagePath(),
                     card.totalMinutes(),

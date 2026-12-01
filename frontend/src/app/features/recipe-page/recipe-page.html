@@ -19,6 +19,14 @@
 
       <div class="summary">
         <h1>{{ meal.title.replace(' & ', ' &\u00a0') }}</h1>
+        <p class="author">
+          By
+          @if (meal.authorProfileAvailable) {
+            <a [routerLink]="['/profile', meal.authorUsername]">{{ meal.authorUsername }}</a>
+          } @else {
+            <strong>{{ meal.authorUsername }}</strong>
+          }
+        </p>
         <ul class="metadata" aria-label="Recipe information">
           <li>
             <span class="icon rating-icon" aria-hidden="true"></span>

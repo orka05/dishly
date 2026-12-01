@@ -16,7 +16,7 @@ public interface RecipeRepository {
     /** Returns recipe cards by descending average rating, with unrated recipes last. */
     List<RecipeCard> getCardsSortedByRating();
 
-    /** Finds a recipe card and its description by recipe ID. */
+    /** Finds a recipe card, author, and description by recipe ID. */
     Optional<RecipeSummary> findSummaryById(long id);
 
     /** Returns the ingredients for a recipe in position order. */
@@ -25,7 +25,7 @@ public interface RecipeRepository {
     /** Returns the preparation steps for a recipe in position order. */
     List<Step> findStepsByRecipeId(long id);
 
-    record RecipeSummary(RecipeCard card, String description) {}
+    record RecipeSummary(RecipeCard card, String description, String authorUsername, boolean authorProfileAvailable) {}
 
     /** Returns the ingredients available to the user. */
     List<PantryRecipes.Ingredient> findUserIngredients(long userId);

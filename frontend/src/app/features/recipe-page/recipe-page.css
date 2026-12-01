@@ -78,9 +78,25 @@ h1, h2 {
 }
 
 h1 {
-  margin-bottom: 18px;
+  margin-bottom: 8px;
   font-size: clamp(32px, 3.4vw, 48px);
   line-height: 1.12;
+}
+
+.author {
+  margin-bottom: 18px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.author a {
+  color: var(--accent);
+  font-weight: 700;
+  text-underline-offset: 0.2em;
+}
+
+.author a:hover {
+  color: #a64000;
 }
 
 .metadata, .ingredients ul, .instructions ol {
