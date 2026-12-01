@@ -45,13 +45,18 @@ public class RecipeRepositoryImpl implements RecipeRepository {
     public Optional<RecipeSummary> findSummaryById(long id) {
         return jdbcTemplate.query("""
                 SELECT c.id, c.title, c.cover_image_path, c.total_minutes, c.servings,
-                       c.average_rating, c.rating_count, c.created_at, r.story
+                       c.average_rating, c.rating_count, c.created_at, r.story,
+                       author.username AS author_username,
+                       (author.role = 'USER' AND author.activated_at IS NOT NULL) AS author_profile_available
                 FROM recipe_cards c
                 JOIN recipes r ON r.id = c.id
+                JOIN app_users author ON author.id = r.author_id
                 WHERE c.id = ?
                 """, (row, index) -> new RecipeSummary(
                         RecipeCardRowMapper.INSTANCE.mapRow(row, index),
-                        row.getString("story")
+                        row.getString("story"),
+                        row.getString("author_username"),
+                        row.getBoolean("author_profile_available")
                 ), id).stream().findFirst();
     }
 

@@ -1,6 +1,6 @@
 import { DecimalPipe, Location } from '@angular/common';
 import { Component, computed, inject, input } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { recipeNavigationState } from '../../core/recipe-navigation';
 import { FavoriteButton } from '../../shared/components/favorite-button/favorite-button';
 import { recipeImageUrl } from '../../shared/recipe-image-url';
@@ -9,7 +9,7 @@ import { SiteNavigation } from '../../layout/site-navigation/site-navigation';
 
 @Component({
   selector: 'app-recipe-page',
-  imports: [SiteNavigation, DecimalPipe, FavoriteButton],
+  imports: [SiteNavigation, DecimalPipe, FavoriteButton, RouterLink],
   templateUrl: './recipe-page.html',
   styleUrl: './recipe-page.css',
 })

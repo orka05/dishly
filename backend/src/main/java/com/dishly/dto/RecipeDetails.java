@@ -7,6 +7,8 @@ import java.util.List;
 public record RecipeDetails(
         long id,
         String title,
+        String authorUsername,
+        boolean authorProfileAvailable,
         String description,
         String coverImagePath,
         int totalMinutes,
