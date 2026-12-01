@@ -1,4 +1,9 @@
-<a class="meal-link" [routerLink]="['/recipes', meal().id]" [attr.aria-label]="meal().title">
+<a
+  class="meal-link"
+  [routerLink]="['/recipes', meal().id]"
+  [state]="navigationState"
+  [attr.aria-label]="meal().title"
+>
   <div class="meal-photo">
     <img class="dish-image" [src]="imageUrl()" alt="" />
     @if (rank(); as position) {
@@ -22,5 +27,5 @@
 
 </a>
 
-<span class="meal-plus" aria-hidden="true"></span>
+<app-favorite-button class="meal-favorite" [recipe]="meal()" />
 <ng-content />

@@ -18,6 +18,14 @@ export class ProfileApi {
     return this.http.get<RecipeCard[]>(`${this.baseUrl}/me/favorites`);
   }
 
+  addFavorite(recipeId: number): Observable<void> {
+    return this.http.put<void>(`${this.baseUrl}/me/favorites/${recipeId}`, null);
+  }
+
+  removeFavorite(recipeId: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/me/favorites/${recipeId}`);
+  }
+
   updateProfile(request: UpdateProfileRequest): Observable<UserProfile> {
     return this.http.put<UserProfile>(`${this.baseUrl}/me`, request);
   }

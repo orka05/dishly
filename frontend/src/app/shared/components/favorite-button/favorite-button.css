@@ -1,0 +1,119 @@
+:host {
+  position: relative;
+  display: block;
+}
+
+button {
+  display: grid;
+  width: var(--favorite-size, 34px);
+  height: var(--favorite-size, 34px);
+  padding: 0;
+  place-items: center;
+  border: 1.5px solid #ff8000;
+  border-radius: 50%;
+  background: #fffdfa;
+  color: #b03400;
+  cursor: pointer;
+}
+
+button.details {
+  width: 46px;
+  height: 46px;
+  border: 1px solid var(--line, #e6ddd4);
+  border-radius: 12px;
+  background: var(--surface, #fffdfa);
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+
+button:not(:disabled):hover {
+  border-color: #ff8000;
+  background: #ffebcf;
+}
+
+button.saved {
+  border-color: #c55300;
+  background: #c55300;
+  color: white;
+}
+
+button.saved:not(:disabled):hover {
+  border-color: #a64000;
+  background: #a64000;
+}
+
+svg {
+  grid-area: 1 / 1;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.heart,
+.saved .plus,
+.details .plus {
+  opacity: 0;
+  transform: scale(0.65);
+}
+
+.saved .heart,
+.details .heart {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.details .heart {
+  width: 22px;
+  height: 22px;
+}
+
+.saved .heart {
+  fill: currentColor;
+}
+
+.error {
+  position: absolute;
+  z-index: 1;
+  inset: 100% 0 auto auto;
+  width: max-content;
+  max-width: 150px;
+  padding: 5px 8px;
+  border: 1px solid #e6ddd4;
+  border-radius: 6px;
+  background: #fffdfa;
+  color: #9b2600;
+  font-size: 12px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  button {
+    transition:
+      transform 200ms ease,
+      box-shadow 200ms ease,
+      background-color 180ms ease,
+      border-color 180ms ease,
+      color 180ms ease;
+  }
+
+  svg {
+    transition: opacity 180ms ease, transform 220ms ease, fill 180ms ease;
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  button:not(.details, :disabled):hover {
+    transform: scale(1.12);
+    box-shadow: 0 3px 8px rgb(185 74 0 / 24%);
+  }
+
+  button:not(.saved, .details, :disabled):hover {
+    transform: scale(1.12) rotate(90deg);
+  }
+}

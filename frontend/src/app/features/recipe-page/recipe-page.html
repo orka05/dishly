@@ -1,10 +1,10 @@
 <app-site-navigation [showMobileNavigation]="false" />
 
 <main>
-  <a class="back" routerLink="/">
+  <button class="back" type="button" (click)="goBack()">
     <span class="icon back-icon" aria-hidden="true"></span>
-    Back to recipes
-  </a>
+    Back
+  </button>
 
   @let meal = recipe();
   @if (meal === 'not-found') {
@@ -46,9 +46,7 @@
             <img src="dishly/prepare_image.svg" width="20" height="20" alt="" />
             Start preparing
           </button>
-          <button class="favorite" type="button" aria-label="Add to favorites" disabled>
-            <span class="icon favorite-icon" aria-hidden="true"></span>
-          </button>
+          <app-favorite-button variant="details" [recipe]="meal" />
         </div>
       </div>
     </div>

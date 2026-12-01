@@ -25,9 +25,13 @@ main {
   width: fit-content;
   gap: 9px;
   margin-bottom: 16px;
+  padding: 0;
+  border: 0;
+  background: transparent;
   color: var(--accent);
+  font: inherit;
   font-weight: 800;
-  text-decoration: none;
+  cursor: pointer;
 }
 
 .back:hover {
@@ -46,7 +50,6 @@ main {
 .rating-icon { --icon: url('/dishly/recipe/rating.png'); color: #e58900; }
 .time-icon { --icon: url('/dishly/recipe/time.png'); }
 .servings-icon { --icon: url('/dishly/recipe/servings.png'); }
-.favorite-icon { --icon: url('/dishly/recipe/favorite.png'); width: 22px; height: 22px; }
 
 .hero {
   display: grid;
@@ -110,7 +113,7 @@ h1 {
   margin-top: 39px;
 }
 
-.prepare, .favorite {
+.prepare {
   height: 46px;
   border-radius: 12px;
   cursor: pointer;
@@ -126,28 +129,14 @@ h1 {
   font-weight: 800;
 }
 
-.favorite {
-  display: grid;
-  flex: 0 0 46px;
-  place-items: center;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--accent);
-}
-
 @media (hover: hover) {
   .prepare:hover {
     background: #a64000;
   }
-
-  .favorite:hover {
-    border-color: #ff8000;
-    background: #ffebcf;
-  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .prepare, .favorite {
+  .prepare {
     transition: background-color 160ms ease, border-color 160ms ease;
   }
 }

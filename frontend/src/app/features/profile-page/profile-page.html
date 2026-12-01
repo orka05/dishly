@@ -80,8 +80,11 @@
         }
       </ul>
 
-      @if (activeTab() === 'favorites' && favorites.isLoading()) {
+      @if (activeTab() === 'favorites' && favorites.loading()) {
         <p class="section-description" role="status">Loading favorites...</p>
+      } @else if (activeTab() === 'favorites' && favorites.loadError()) {
+        <p class="section-description" role="alert">Could not load favorites.</p>
+        <button type="button" (click)="favorites.retry()">Try again</button>
       } @else if (!visibleRecipes().length && !(isOwnProfile() && activeTab() === 'recipes')) {
         <p class="section-description">
           {{
