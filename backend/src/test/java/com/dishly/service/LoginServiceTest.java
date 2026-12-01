@@ -20,13 +20,14 @@ import com.dishly.exception.AccountNotActivatedException;
 import com.dishly.exception.InvalidCredentialsException;
 import com.dishly.model.AppUser;
 import com.dishly.repository.AppUserRepository;
+import com.dishly.service.impl.LoginServiceImpl;
 
 class LoginServiceTest {
 
 	private final AppUserRepository userRepository = mock();
 	private final PasswordEncoder passwordEncoder = mock();
 	private final JwtService jwtService = mock();
-	private final LoginService service = new LoginService(userRepository, passwordEncoder, jwtService);
+	private final LoginService service = new LoginServiceImpl(userRepository, passwordEncoder, jwtService);
 
 	@Test
 	void logsInWithUsername() {

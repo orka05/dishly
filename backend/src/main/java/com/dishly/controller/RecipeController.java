@@ -2,8 +2,6 @@ package com.dishly.controller;
 
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -22,18 +20,21 @@ import com.dishly.service.RecipeService;
 @RequestMapping("/dishly/recipe")
 public class RecipeController {
 
-	@Autowired
-	RecipeService recipeService;
-	
-	@GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
-	public ResponseEntity<List<RecipeCard>> getAllRecipeCards(){
-		return new ResponseEntity<List<RecipeCard>>(recipeService.getAllCards(), HttpStatus.OK);
-	}
-	
-	@GetMapping(value = "/rated",  produces = MediaType.APPLICATION_JSON_VALUE)
-	public ResponseEntity<List<RecipeCard>> getAllRecipeCardsSortedBy(){
-		return new ResponseEntity<List<RecipeCard>>(recipeService.getAllCardsSortedByRating(), HttpStatus.OK);
-	}
+    private final RecipeService recipeService;
+
+    public RecipeController(RecipeService recipeService) {
+        this.recipeService = recipeService;
+    }
+
+    @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<List<RecipeCard>> getAllRecipeCards() {
+        return ResponseEntity.ok(recipeService.getAllCards());
+    }
+
+    @GetMapping(value = "/rated", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<List<RecipeCard>> getRecipeCardsSortedByRating() {
+        return ResponseEntity.ok(recipeService.getAllCardsSortedByRating());
+    }
 
     @GetMapping(value = "/{id}", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<RecipeDetails> getRecipeDetails(@PathVariable("id") long id) {
