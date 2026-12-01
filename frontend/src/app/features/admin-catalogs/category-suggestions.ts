@@ -2,9 +2,8 @@ import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { firstValueFrom } from 'rxjs';
-import { AdminCatalogApi } from './admin-catalog-api';
 import { CategorySuggestion, SuggestionStatus } from './admin-catalog.models';
+import { CategorySuggestionsState } from './category-suggestions-state';
 
 const statuses = [
   { value: 'PENDING', label: 'Pending' },
@@ -20,15 +19,15 @@ const statuses = [
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CategorySuggestions {
-  private readonly api = inject(AdminCatalogApi);
-  private readonly suggestions = computed(() => this.api.suggestions() ?? []);
+  private readonly state = inject(CategorySuggestionsState);
+  private readonly suggestions = this.state.suggestions;
 
   protected readonly statuses = statuses;
   protected readonly status = signal<SuggestionStatus>('PENDING');
   protected readonly title = computed(
     () => statuses.find(({ value }) => value === this.status())?.label,
   );
-  protected readonly pendingCount = this.api.pendingSuggestionCount;
+  protected readonly pendingCount = this.state.pendingCount;
   protected readonly search = signal('');
   protected readonly newest = signal(true);
   protected readonly page = signal(1);
@@ -70,7 +69,7 @@ export class CategorySuggestions {
     this.loading.set(true);
     this.loadError.set('');
     try {
-      await firstValueFrom(this.api.listSuggestions());
+      await this.state.load();
       this.page.set(Math.min(this.page(), this.pageCount()));
       this.open(this.visible().find(({ id }) => id === this.selectedId()) ?? this.visible()[0]);
     } catch (error) {
@@ -126,7 +125,7 @@ export class CategorySuggestions {
     this.reviewError.set('');
     this.feedback.set('');
     try {
-      await firstValueFrom(this.api.reviewSuggestion(suggestion.id, decision, name));
+      await this.state.review(suggestion.id, decision, name);
       this.feedback.set(
         decision === 'approve' ? 'Suggestion accepted and category added.' : 'Suggestion rejected.',
       );

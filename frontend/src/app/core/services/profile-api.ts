@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { LocationOption, UpdateProfileRequest, UserProfile } from '../models/profile.models';
-import { RecipeCard } from '../recipe-api';
+import { RecipeCard } from '../models/recipe.models';
 
 @Injectable({ providedIn: 'root' })
 export class ProfileApi {
