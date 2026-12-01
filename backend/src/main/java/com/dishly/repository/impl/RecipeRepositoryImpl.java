@@ -1,54 +1,24 @@
-package com.dishly.repository;
+package com.dishly.repository.impl;
 
-import java.time.OffsetDateTime;
 import java.util.Optional;
 import java.util.List;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
-import com.dishly.domain.Recipe;
 import com.dishly.dto.PantryRecipes;
 import com.dishly.dto.RecipeCard;
 import com.dishly.dto.RecipeDetails.Ingredient;
+import com.dishly.repository.RecipeRepository;
 import com.dishly.dto.RecipeDetails.Step;
 
 @Repository
-public class RecipeRepositoryImplementation implements RecipeRepository{
+public class RecipeRepositoryImpl implements RecipeRepository {
 
     private final JdbcTemplate jdbcTemplate;
 
-    public RecipeRepositoryImplementation(JdbcTemplate jdbcTemplate) {
+    public RecipeRepositoryImpl(JdbcTemplate jdbcTemplate) {
         this.jdbcTemplate = jdbcTemplate;
-    }
-
-    @Override
-    public List<Recipe> getAll() {
-        return jdbcTemplate.query("""
-                SELECT id, author_id, title, meal_type_code, dish_type_code, diet_type_code,
-                       servings, total_minutes, cover_image_path, video_location, story,
-                       author_location_id, origin_location_id, original_recipe_id,
-                       modification_notes, created_at
-                FROM recipes
-                ORDER BY created_at DESC, id DESC
-                """, (row, index) -> new Recipe(
-                        row.getLong("id"),
-                        row.getLong("author_id"),
-                        row.getString("title"),
-                        row.getString("meal_type_code"),
-                        row.getString("dish_type_code"),
-                        row.getString("diet_type_code"),
-                        row.getInt("servings"),
-                        row.getInt("total_minutes"),
-                        row.getString("cover_image_path"),
-                        row.getString("video_location"),
-                        row.getString("story"),
-                        row.getObject("author_location_id", Long.class),
-                        row.getObject("origin_location_id", Long.class),
-                        row.getObject("original_recipe_id", Long.class),
-                        row.getString("modification_notes"),
-                        row.getObject("created_at", OffsetDateTime.class)
-                ));
     }
 
     @Override
@@ -58,35 +28,17 @@ public class RecipeRepositoryImplementation implements RecipeRepository{
                        average_rating, rating_count, created_at
                 FROM recipe_cards
                 ORDER BY created_at DESC, id DESC
-                """, (row, index) -> new RecipeCard(
-                        row.getLong("id"),
-                        row.getString("title"),
-                        row.getString("cover_image_path"),
-                        row.getInt("total_minutes"),
-                        row.getInt("servings"),
-                        row.getBigDecimal("average_rating"),
-                        row.getLong("rating_count"),
-                        row.getObject("created_at", OffsetDateTime.class)
-                ));
+                """, RecipeCardRowMapper.INSTANCE);
     }
     
     @Override
-    public List<RecipeCard> getCardsSortedByRating(){
-    	return jdbcTemplate.query("""
+    public List<RecipeCard> getCardsSortedByRating() {
+        return jdbcTemplate.query("""
                 SELECT id, title, cover_image_path, total_minutes, servings,
                        average_rating, rating_count, created_at
                 FROM recipe_cards
                 ORDER BY average_rating DESC NULLS LAST, id DESC
-                """, (row, index) -> new RecipeCard(
-                        row.getLong("id"),
-                        row.getString("title"),
-                        row.getString("cover_image_path"),
-                        row.getInt("total_minutes"),
-                        row.getInt("servings"),
-                        row.getBigDecimal("average_rating"),
-                        row.getLong("rating_count"),
-                        row.getObject("created_at", OffsetDateTime.class)
-                ));
+                """, RecipeCardRowMapper.INSTANCE);
     }
 
     @Override
@@ -98,16 +50,7 @@ public class RecipeRepositoryImplementation implements RecipeRepository{
                 JOIN recipes r ON r.id = c.id
                 WHERE c.id = ?
                 """, (row, index) -> new RecipeSummary(
-                        new RecipeCard(
-                                row.getLong("id"),
-                                row.getString("title"),
-                                row.getString("cover_image_path"),
-                                row.getInt("total_minutes"),
-                                row.getInt("servings"),
-                                row.getBigDecimal("average_rating"),
-                                row.getLong("rating_count"),
-                                row.getObject("created_at", OffsetDateTime.class)
-                        ),
+                        RecipeCardRowMapper.INSTANCE.mapRow(row, index),
                         row.getString("story")
                 ), id).stream().findFirst();
     }
@@ -179,15 +122,6 @@ public class RecipeRepositoryImplementation implements RecipeRepository{
                     )
                 )
                 ORDER BY c.average_rating DESC NULLS LAST, c.id DESC
-                """, (row, index) -> new RecipeCard(
-                        row.getLong("id"),
-                        row.getString("title"),
-                        row.getString("cover_image_path"),
-                        row.getInt("total_minutes"),
-                        row.getInt("servings"),
-                        row.getBigDecimal("average_rating"),
-                        row.getLong("rating_count"),
-                        row.getObject("created_at", OffsetDateTime.class)
-                ), userId);
+                """, RecipeCardRowMapper.INSTANCE, userId);
     }
 }

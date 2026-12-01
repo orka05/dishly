@@ -26,6 +26,7 @@ import com.dishly.model.AccountToken;
 import com.dishly.model.AppUser;
 import com.dishly.model.TokenPurpose;
 import com.dishly.repository.AppUserRepository;
+import com.dishly.service.impl.RegistrationServiceImpl;
 
 class RegistrationServiceTest {
 
@@ -41,7 +42,7 @@ class RegistrationServiceTest {
 	@BeforeEach
 	void setUp() {
 		var properties = new AppProperties("http://localhost:4200", Duration.ofHours(24), "Dishly <no-reply@test>");
-		service = new RegistrationService(userRepository, tokenService, passwordEncoder, eventPublisher, properties);
+		service = new RegistrationServiceImpl(userRepository, tokenService, passwordEncoder, eventPublisher, properties);
 	}
 
 	@Test

@@ -13,13 +13,14 @@ import org.springframework.security.oauth2.jwt.JwtException;
 import com.dishly.config.JwtProperties;
 import com.dishly.config.SecurityConfig;
 import com.dishly.model.AppUser;
+import com.dishly.service.impl.JwtServiceImpl;
 
 class JwtServiceTest {
 
 	private static final JwtProperties PROPERTIES = properties("a".repeat(32));
 
 	private final SecurityConfig config = new SecurityConfig();
-	private final JwtService jwtService = new JwtService(config.jwtEncoder(PROPERTIES), PROPERTIES);
+	private final JwtService jwtService = new JwtServiceImpl(config.jwtEncoder(PROPERTIES), PROPERTIES);
 
 	@Test
 	void issuedTokenContainsUserClaims() {
