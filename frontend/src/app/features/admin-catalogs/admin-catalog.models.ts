@@ -1,9 +1,22 @@
-export type Catalog =
-  'meal-types' | 'dish-types' | 'diet-types' | 'ingredient-categories' | 'allergens';
+export type Catalog = RecipeType | 'ingredient-categories' | 'allergens';
+
+export type RecipeType = 'meal-types' | 'dish-types' | 'diet-types' | 'preparation-types';
 
 export interface CatalogEntry {
   code: string;
   name: string;
+}
+
+export interface CatalogItem extends CatalogEntry {
+  usageCount: number;
+  examples: string | null;
+  updatedAt: string | null;
+}
+
+export interface CatalogIngredient {
+  id: number;
+  name: string;
+  linked: boolean;
 }
 export type SuggestionStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED';
 

@@ -30,8 +30,8 @@ const routes: Routes = [
     path: '',
     pathMatch: 'full',
     canActivate: [
-      () =>
-        inject(AuthSession).user()?.role === 'ADMIN'
+      (route) =>
+        inject(AuthSession).user()?.role === 'ADMIN' && route.queryParamMap.get('view') !== 'app'
           ? inject(Router).createUrlTree(['/admin'])
           : true,
     ],

@@ -1,7 +1,13 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
-import { Catalog, CatalogEntry, CategorySuggestion } from './admin-catalog.models';
+import {
+  Catalog,
+  CatalogEntry,
+  CatalogIngredient,
+  CatalogItem,
+  CategorySuggestion,
+} from './admin-catalog.models';
 
 @Injectable({ providedIn: 'root' })
 export class AdminCatalogApi {
@@ -45,16 +51,37 @@ export class AdminCatalogApi {
       );
   }
 
-  list(catalog: Catalog): Observable<CatalogEntry[]> {
-    return this.http.get<CatalogEntry[]>(`${this.baseUrl}/${catalog}`, this.options);
+  list(catalog: Catalog): Observable<CatalogItem[]> {
+    return this.http.get<CatalogItem[]>(`${this.baseUrl}/${catalog}`, this.options);
   }
 
-  create(catalog: Catalog, name: string): Observable<CatalogEntry> {
-    return this.http.post<CatalogEntry>(`${this.baseUrl}/${catalog}`, { name }, this.options);
+  ingredients(allergenCode?: string): Observable<CatalogIngredient[]> {
+    return this.http.get<CatalogIngredient[]>(`${this.baseUrl}/allergens/ingredients`, {
+      ...this.options,
+      params: allergenCode === undefined ? {} : { allergenCode },
+    });
   }
 
-  update(catalog: Catalog, code: string, name: string): Observable<CatalogEntry> {
-    return this.http.put<CatalogEntry>(this.entryUrl(catalog, code), { name }, this.options);
+  create(catalog: Catalog, name: string, ingredientIds?: number[]): Observable<CatalogEntry> {
+    return this.http.post<CatalogEntry>(
+      `${this.baseUrl}/${catalog}`,
+      { name, ingredientIds },
+      this.options,
+    );
+  }
+
+  update(
+    catalog: Catalog,
+    code: string,
+    name: string,
+    ingredientIds?: number[],
+    targetCatalog?: Catalog,
+  ): Observable<CatalogEntry> {
+    return this.http.put<CatalogEntry>(
+      this.entryUrl(catalog, code),
+      { name, ingredientIds, targetCatalog },
+      this.options,
+    );
   }
 
   delete(catalog: Catalog, code: string): Observable<void> {

@@ -35,16 +35,17 @@ CREATE TABLE account_tokens (
 );
 CREATE INDEX account_tokens_user_idx ON account_tokens (user_id, purpose);
 
-CREATE TABLE meal_types (code text PRIMARY KEY, name text NOT NULL UNIQUE);
-CREATE TABLE dish_types (code text PRIMARY KEY, name text NOT NULL UNIQUE);
-CREATE TABLE diet_types (code text PRIMARY KEY, name text NOT NULL UNIQUE);
+CREATE TABLE meal_types (code text PRIMARY KEY, name text NOT NULL UNIQUE, updated_at timestamptz);
+CREATE TABLE dish_types (code text PRIMARY KEY, name text NOT NULL UNIQUE, updated_at timestamptz);
+CREATE TABLE diet_types (code text PRIMARY KEY, name text NOT NULL UNIQUE, updated_at timestamptz);
 CREATE TABLE preparation_types (
     code text PRIMARY KEY,
-    name text NOT NULL UNIQUE
+    name text NOT NULL UNIQUE,
+    updated_at timestamptz
 );
-CREATE TABLE ingredient_categories (code text PRIMARY KEY, name text NOT NULL UNIQUE);
+CREATE TABLE ingredient_categories (code text PRIMARY KEY, name text NOT NULL UNIQUE, updated_at timestamptz);
 CREATE TABLE measurement_units (code text PRIMARY KEY, name text NOT NULL UNIQUE);
-CREATE TABLE allergens (code text PRIMARY KEY, name text NOT NULL UNIQUE);
+CREATE TABLE allergens (code text PRIMARY KEY, name text NOT NULL UNIQUE, updated_at timestamptz);
 
 CREATE TABLE ingredients (
     id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

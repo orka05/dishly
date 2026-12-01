@@ -1,6 +1,8 @@
 package com.dishly.controller;
 
 import com.dishly.dto.CatalogEntry;
+import com.dishly.dto.CatalogIngredient;
+import com.dishly.dto.CatalogItem;
 import com.dishly.service.AdminCatalogService;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -13,6 +15,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -27,19 +30,25 @@ public class AdminCatalogController {
 	}
 
 	@GetMapping("/{catalog}")
-	public ResponseEntity<List<CatalogEntry>> list(@PathVariable String catalog) {
+	public ResponseEntity<List<CatalogItem>> list(@PathVariable String catalog) {
 		return ResponseEntity.ok(service.list(catalog));
+	}
+
+	@GetMapping("/allergens/ingredients")
+	public List<CatalogIngredient> ingredients(@RequestParam(required = false) String allergenCode) {
+		return service.ingredients(allergenCode);
 	}
 
 	@PostMapping("/{catalog}")
 	public ResponseEntity<CatalogEntry> create(@PathVariable String catalog, @RequestBody NameRequest request) {
-		return ResponseEntity.status(HttpStatus.CREATED).body(service.create(catalog, request.name()));
+		return ResponseEntity.status(HttpStatus.CREATED).body(service.create(catalog, request.name(), request.ingredientIds()));
 	}
 
 	@PutMapping("/{catalog}/{code}")
 	public ResponseEntity<CatalogEntry> update(@PathVariable String catalog, @PathVariable String code,
 			@RequestBody NameRequest request) {
-		return ResponseEntity.ok(service.update(catalog, code, request.name()));
+		return ResponseEntity.ok(service.update(catalog, code, request.name(), request.ingredientIds(),
+				request.targetCatalog()));
 	}
 
 	@DeleteMapping("/{catalog}/{code}")
@@ -53,5 +62,5 @@ public class AdminCatalogController {
 		return ResponseEntity.status(HttpStatus.CONFLICT).build();
 	}
 
-	public record NameRequest(String name) {}
+	public record NameRequest(String name, List<Long> ingredientIds, String targetCatalog) {}
 }

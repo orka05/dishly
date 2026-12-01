@@ -1,19 +1,20 @@
+import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AuthSession } from '../../core/services/auth-session';
 import { AdminCatalogApi } from './admin-catalog-api';
-import { Catalog, CatalogEntry } from './admin-catalog.models';
+import { Catalog, CatalogIngredient, CatalogItem, RecipeType } from './admin-catalog.models';
 import { CategorySuggestions } from './category-suggestions';
 
 @Component({
   selector: 'app-admin-catalogs',
-  imports: [FormsModule, CategorySuggestions],
+  imports: [DatePipe, FormsModule, RouterLink, CategorySuggestions],
   providers: [AdminCatalogApi],
   templateUrl: './admin-catalogs.html',
-  styleUrl: './admin-catalogs.css',
+  styleUrls: ['./admin-catalog-shell.css', './admin-catalogs.css', './admin-catalog-editor.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdminCatalogs {
@@ -22,21 +23,20 @@ export class AdminCatalogs {
   protected readonly pendingSuggestionCount = this.api.pendingSuggestionCount;
   private readonly router = inject(Router);
   protected readonly session = inject(AuthSession);
-  private readonly entries = signal<CatalogEntry[]>([]);
-  private readonly counts = signal<Partial<Record<Catalog, number>>>({});
+  private readonly entries = signal<Partial<Record<Catalog, CatalogItem[]>>>({});
   private readonly collator = new Intl.Collator('sr-Latn', { sensitivity: 'base' });
 
   protected readonly groups = [
     {
       label: 'Recipe types',
-      description: 'Meal, dish, and diet types',
+      description: 'Meal, dish, diet & preparation',
       catalog: 'meal-types',
-      add: 'Add recipe type',
+      add: 'Add type',
       search: 'Search recipe types by name…',
     },
     {
       label: 'Ingredient categories',
-      description: 'Organize ingredients',
+      description: 'Organize the ingredient database',
       catalog: 'ingredient-categories',
       add: 'Add category',
       search: 'Search categories by name…',
@@ -49,23 +49,31 @@ export class AdminCatalogs {
       search: 'Search allergens by name…',
     },
   ] as const;
-  protected readonly recipeTypes = [
+  protected readonly recipeTypes: ReadonlyArray<{ label: string; catalog: RecipeType }> = [
     { label: 'Meal type', catalog: 'meal-types' },
     { label: 'Dish type', catalog: 'dish-types' },
     { label: 'Diet type', catalog: 'diet-types' },
-  ] as const;
-  protected readonly group = signal(2);
-  protected readonly catalog = signal<Catalog>('allergens');
+    { label: 'Preparation type', catalog: 'preparation-types' },
+  ];
+  protected readonly group = signal(0);
+  protected readonly recipeFilter = signal<RecipeType | 'all'>('all');
+  protected readonly usageFilter = signal<'all' | 'in-use' | 'unused'>('all');
   protected readonly activeGroup = computed(() => this.groups[this.group()]);
+  protected readonly recipeTypeCounts = computed(() => {
+    const entries = this.entries();
+    return Object.fromEntries(
+      this.recipeTypes.map(({ catalog }) => [catalog, entries[catalog]?.length]),
+    );
+  });
   protected readonly groupCounts = computed(() => {
-    const counts = this.counts();
-    const recipeCounts = this.recipeTypes.map(({ catalog }) => counts[catalog]);
+    const entries = this.entries();
+    const recipeCounts = Object.values(this.recipeTypeCounts());
     return [
       recipeCounts.every((count) => count !== undefined)
         ? recipeCounts.reduce((sum, count) => sum + count, 0)
         : undefined,
-      counts['ingredient-categories'],
-      counts['allergens'],
+      entries['ingredient-categories']?.length,
+      entries.allergens?.length,
     ];
   });
   protected readonly busy = signal(false);
@@ -78,8 +86,26 @@ export class AdminCatalogs {
   protected readonly pageSize = signal(this.pageSizes[0]);
   protected readonly matching = computed(() => {
     const term = this.search().trim().toLocaleLowerCase('sr-Latn');
-    return this.entries()
-      .filter(({ name }) => name.toLocaleLowerCase('sr-Latn').includes(term))
+    const recipeFilter = this.recipeFilter();
+    const usageFilter = this.usageFilter();
+    const entries = this.entries();
+    const groups =
+      this.group() === 0
+        ? this.recipeTypes.filter(
+            ({ catalog }) => recipeFilter === 'all' || catalog === recipeFilter,
+          )
+        : [this.activeGroup()];
+    return groups
+      .flatMap(({ catalog, label }) =>
+        (entries[catalog] ?? []).map((entry) => ({ ...entry, catalog, label })),
+      )
+      .filter(
+        ({ name, usageCount }) =>
+          name.toLocaleLowerCase('sr-Latn').includes(term) &&
+          (this.group() === 0 ||
+            usageFilter === 'all' ||
+            (usageFilter === 'in-use') === usageCount > 0),
+      )
       .sort((a, b) => this.collator.compare(a.name, b.name) * (this.ascending() ? 1 : -1));
   });
   protected readonly pageCount = computed(() =>
@@ -96,24 +122,34 @@ export class AdminCatalogs {
   });
 
   protected name = '';
-  protected selected: CatalogEntry | null = null;
+  protected selected: (CatalogItem & { catalog: Catalog }) | null = null;
+  protected editorCatalog: Catalog = 'meal-types';
   protected deleting = false;
+  protected ingredientSearch = '';
+  protected ingredients: CatalogIngredient[] = [];
+  protected ingredientIds = new Set<number>();
+  protected ingredientsReady = false;
 
   async ngOnInit(): Promise<void> {
     await this.request(async () => {
-      const suggestions = Promise.allSettled([firstValueFrom(this.api.listSuggestions())]);
-      await this.load();
-      const otherCatalogs = [...this.recipeTypes, ...this.groups.slice(1)].filter(
-        ({ catalog }) => catalog !== this.catalog(),
-      );
-      await Promise.allSettled([
-        suggestions,
-        ...otherCatalogs.map(async ({ catalog }) => {
-          const entries = await firstValueFrom(this.api.list(catalog));
-          this.setCount(catalog, entries.length);
-        }),
+      const results = await Promise.allSettled([
+        this.loadCatalogs(),
+        firstValueFrom(this.api.listSuggestions()),
       ]);
+      if (results[0].status === 'rejected') throw results[0].reason;
     });
+  }
+
+  protected reload(): Promise<void> {
+    return this.request(() => this.loadCatalogs());
+  }
+
+  private async loadCatalogs(): Promise<void> {
+    await Promise.all([
+      ...this.recipeTypes.map(({ catalog }) => this.load(catalog)),
+      this.load('ingredient-categories'),
+      this.load('allergens'),
+    ]);
   }
 
   protected signOut(): void {
@@ -124,27 +160,17 @@ export class AdminCatalogs {
   protected showCatalog(): void {
     if (!this.showSuggestions()) return;
     this.showSuggestions.set(false);
-    void this.request(async () => {
-      if (this.catalog() === 'ingredient-categories') {
-        await this.load();
-      } else {
-        const categories = await firstValueFrom(this.api.list('ingredient-categories'));
-        this.setCount('ingredient-categories', categories.length);
-      }
-    });
+    void this.request(() => this.load('ingredient-categories'));
   }
 
-  protected async selectCatalog(group: number, catalog: Catalog): Promise<void> {
-    if (this.busy()) return;
+  protected selectCatalog(group: number): void {
     this.group.set(group);
-    this.catalog.set(catalog);
+    this.recipeFilter.set('all');
+    this.usageFilter.set('all');
     this.search.set('');
     this.ascending.set(true);
     this.page.set(1);
-    this.entries.set([]);
-    await this.request(() => this.load());
   }
-
   protected searchFor(term: string): void {
     this.search.set(term);
     this.page.set(1);
@@ -160,51 +186,113 @@ export class AdminCatalogs {
     this.page.set(1);
   }
 
-  protected open(dialog: HTMLDialogElement, entry: CatalogEntry | null, deleting = false): void {
+  protected open(
+    dialog: HTMLDialogElement,
+    entry: (CatalogItem & { catalog: Catalog }) | null,
+    deleting = false,
+  ): void {
+    const recipeFilter = this.recipeFilter();
     this.selected = entry;
+    this.editorCatalog =
+      entry?.catalog ??
+      (this.group() === 0 && recipeFilter !== 'all' ? recipeFilter : this.activeGroup().catalog);
     this.name = entry?.name ?? '';
     this.deleting = deleting;
+    this.ingredientSearch = '';
+    this.ingredients = [];
+    this.ingredientIds = new Set();
+    this.ingredientsReady = false;
     this.dialogError.set('');
     dialog.showModal();
+    if (this.editorCatalog === 'allergens' && !deleting) {
+      void this.loadIngredients(dialog);
+    }
+  }
+
+  protected loadIngredients(dialog: HTMLDialogElement): Promise<void> {
+    return this.request(async () => {
+      this.ingredients = await firstValueFrom(this.api.ingredients(this.selected?.code));
+      this.ingredientIds = new Set(
+        this.ingredients.filter(({ linked }) => linked).map(({ id }) => id),
+      );
+      this.ingredientsReady = true;
+    }, dialog);
+  }
+
+  protected matchingIngredients(): CatalogIngredient[] {
+    const search = this.ingredientSearch.trim().toLocaleLowerCase();
+    return this.ingredients.filter(({ name }) => name.toLocaleLowerCase().includes(search));
+  }
+
+  protected toggleIngredient(id: number, checked: boolean): void {
+    if (checked) {
+      this.ingredientIds.add(id);
+    } else {
+      this.ingredientIds.delete(id);
+    }
   }
 
   protected async save(dialog: HTMLDialogElement): Promise<void> {
     const entry = this.selected;
-    const catalog = this.catalog();
-    const deleting = this.deleting;
+    const catalog = this.editorCatalog;
+    const originalCatalog = entry?.catalog ?? catalog;
+    const moved = originalCatalog !== catalog;
     const name = this.name.trim();
+    const deleting = this.deleting;
+    if (!deleting && (!name || (catalog === 'allergens' && !this.ingredientsReady))) return;
 
+    const ingredientsChanged =
+      catalog === 'allergens' &&
+      this.ingredients.some(({ id, linked }) => linked !== this.ingredientIds.has(id));
+    if (entry && !deleting && !moved && name === entry.name && !ingredientsChanged) {
+      dialog.close();
+      return;
+    }
+
+    const ingredientIds = catalog === 'allergens' ? [...this.ingredientIds] : undefined;
     await this.request(async () => {
       if (deleting && entry) {
         await firstValueFrom(this.api.delete(catalog, entry.code));
-        this.entries.update((entries) => entries.filter(({ code }) => code !== entry.code));
       } else {
-        const saved = await firstValueFrom(
-          entry ? this.api.update(catalog, entry.code, name) : this.api.create(catalog, name),
+        await firstValueFrom(
+          entry
+            ? this.api.update(
+                originalCatalog,
+                entry.code,
+                name,
+                ingredientIds,
+                moved ? catalog : undefined,
+              )
+            : this.api.create(catalog, name, ingredientIds),
         );
-        this.entries.update((entries) => [
-          ...entries.filter(({ code }) => code !== saved.code),
-          saved,
-        ]);
-        if (!entry) this.search.set('');
+        if (!entry || moved) {
+          this.search.set('');
+          this.usageFilter.set('all');
+          if (this.group() === 0 && this.recipeFilter() !== 'all') {
+            this.recipeFilter.set(
+              this.recipeTypes.find((type) => type.catalog === catalog)?.catalog ?? 'all',
+            );
+          }
+        }
       }
-      this.setCount(catalog, this.entries().length);
-      this.page.set(Math.min(this.page(), this.pageCount()));
       dialog.close();
     }, dialog);
+    if (!dialog.open) {
+      await this.request(async () => {
+        if (moved) {
+          await Promise.all([this.load(originalCatalog), this.load(catalog)]);
+        } else {
+          await this.load(catalog);
+        }
+        this.page.set(Math.min(this.page(), this.pageCount()));
+      });
+    }
   }
 
-  private async load(): Promise<void> {
-    const catalog = this.catalog();
-    const entries = await firstValueFrom(this.api.list(catalog));
-    this.entries.set(entries);
-    this.setCount(catalog, entries.length);
+  private async load(catalog: Catalog): Promise<void> {
+    const rows = await firstValueFrom(this.api.list(catalog));
+    this.entries.update((entries) => ({ ...entries, [catalog]: rows }));
   }
-
-  private setCount(catalog: Catalog, count: number): void {
-    this.counts.update((counts) => ({ ...counts, [catalog]: count }));
-  }
-
   private async request(action: () => Promise<void>, dialog?: HTMLDialogElement): Promise<void> {
     if (this.busy()) return;
     this.busy.set(true);
@@ -222,7 +310,9 @@ export class AdminCatalogs {
           status === 409
             ? this.deleting
               ? 'This item is in use and cannot be deleted.'
-              : 'An item with this name already exists.'
+              : this.selected && this.selected.catalog !== this.editorCatalog
+                ? 'This type is in use or already exists in the selected group.'
+                : 'An item with this name already exists.'
             : status === 404 && dialog
               ? 'This item is no longer available. Refresh the list and try again.'
               : 'The request failed. Try again.';

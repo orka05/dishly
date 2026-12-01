@@ -1,3 +1,16 @@
+<header class="admin-bar">
+  <div class="admin-brand">
+    <img src="dishly/logo.png" width="106" height="37" alt="Dishly" />
+    <span>Administration</span>
+  </div>
+  <nav aria-label="Administration shortcuts">
+    <a routerLink="/" [queryParams]="{ view: 'app' }">
+      Open app <img src="dishly/admin/open-app.svg" alt="" />
+    </a>
+    <img src="dishly/admin/header-bell.svg" alt="" />
+    <strong>Administrator</strong>
+  </nav>
+</header>
 <div class="workspace">
   <aside class="sidebar">
     <p class="sidebar-heading">Workspace</p>
@@ -29,7 +42,7 @@
     <p class="sidebar-description">Manage catalog data<br />and organize recipes.</p>
     <p class="restricted"><img src="dishly/admin/settings.svg" alt="" /> Administrators only</p>
     @if (session.user()?.role === 'ADMIN') {
-      <button class="btn btn-outline sign-out" type="button" (click)="signOut()">Sign out</button>
+      <button class="sign-out" type="button" (click)="signOut()">Log out</button>
     }
   </aside>
   <main class="admin">
@@ -47,7 +60,7 @@
             type="button"
             [attr.aria-pressed]="group() === index"
             [disabled]="busy()"
-            (click)="selectCatalog(index, item.catalog)"
+            (click)="selectCatalog(index)"
           >
             <span class="section-label">{{ item.label }}</span>
             <span class="section-description">{{ item.description }}</span>
@@ -57,6 +70,24 @@
           </button>
         }
       </nav>
+
+      @if (pendingSuggestionCount(); as count) {
+        <button
+          class="review-notice"
+          type="button"
+          [disabled]="busy()"
+          (click)="showSuggestions.set(true)"
+        >
+          <img src="dishly/admin/suggestion-notice.svg" alt="" />
+          <span
+            >{{ count }} {{ count === 1 ? 'category suggestion' : 'category suggestions' }} awaiting
+            review</span
+          >
+          <span class="review-link"
+            >Review suggestions <img src="dishly/admin/review-arrow.svg" alt=""
+          /></span>
+        </button>
+      }
 
       <section class="panel catalog" aria-labelledby="catalog-title">
         <div class="catalog-header">
@@ -84,80 +115,138 @@
             <label class="type-filter">
               <span class="visually-hidden">Recipe type group</span>
               <select
-                [ngModel]="catalog()"
+                [ngModel]="recipeFilter()"
                 [disabled]="busy()"
-                (ngModelChange)="selectCatalog(0, $event)"
+                (ngModelChange)="recipeFilter.set($event); page.set(1)"
               >
+                <option value="all">All groups ({{ groupCounts()[0] ?? '—' }})</option>
                 @for (type of recipeTypes; track type.catalog) {
-                  <option [value]="type.catalog">{{ type.label }}</option>
+                  <option [value]="type.catalog">
+                    {{ type.label }} ({{ recipeTypeCounts()[type.catalog] ?? '—' }})
+                  </option>
                 }
+              </select>
+            </label>
+          } @else {
+            <label class="type-filter">
+              <span class="visually-hidden">Filter by ingredient usage</span>
+              <select
+                [ngModel]="usageFilter()"
+                [disabled]="busy()"
+                (ngModelChange)="usageFilter.set($event); page.set(1)"
+              >
+                <option value="all">
+                  {{ group() === 1 ? 'All categories' : 'All allergens' }}
+                </option>
+                <option value="in-use">With ingredients</option>
+                <option value="unused">Without ingredients</option>
               </select>
             </label>
           }
           @if (!error() && !busy()) {
-            <p class="result-count">Items: {{ matching().length }}</p>
+            <p class="result-count">
+              {{ matching().length }}
+              @switch (group()) {
+                @case (0) {
+                  types
+                  @if (recipeFilter() === 'all') {
+                    in {{ recipeTypes.length }} groups
+                  }
+                }
+                @case (1) {
+                  ingredient categories
+                }
+                @case (2) {
+                  allergens
+                }
+              }
+            </p>
           }
         </div>
 
         @if (error()) {
           <p class="error" role="alert">{{ error() }}</p>
-          <button class="btn btn-outline" type="button" (click)="selectCatalog(group(), catalog())">
-            Try again
-          </button>
+          <button class="btn btn-outline" type="button" (click)="reload()">Try again</button>
         } @else {
-          <table [attr.aria-busy]="busy()">
-            <thead>
-              <tr>
-                <th scope="col" [attr.aria-sort]="ascending() ? 'ascending' : 'descending'">
-                  <button type="button" (click)="sort()">
-                    Name
-                    <img src="dishly/admin/sort.svg" alt="" [class.descending]="!ascending()" />
-                  </button>
-                </th>
-                <th scope="col">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (entry of visible(); track entry.code) {
+          <div class="catalog-table">
+            <table [attr.aria-busy]="busy()">
+              <colgroup>
+                <col class="name-column" />
+                <col class="detail-column" />
+                <col class="usage-column" />
+                <col class="date-column" />
+                <col />
+              </colgroup>
+              <thead>
                 <tr>
-                  <td>{{ entry.name }}</td>
-                  <td>
-                    <div class="actions">
-                      <button
-                        type="button"
-                        [disabled]="busy()"
-                        [attr.aria-label]="'Edit ' + entry.name"
-                        title="Edit"
-                        (click)="open(editor, entry)"
-                      >
-                        <img src="dishly/admin/edit.svg" alt="" />
-                      </button>
-                      <button
-                        type="button"
-                        [disabled]="busy()"
-                        [attr.aria-label]="'Delete ' + entry.name"
-                        title="Delete"
-                        (click)="open(editor, entry, true)"
-                      >
-                        <img src="dishly/admin/trash.svg" alt="" />
-                      </button>
-                    </div>
-                  </td>
+                  <th scope="col" [attr.aria-sort]="ascending() ? 'ascending' : 'descending'">
+                    <button type="button" (click)="sort()">
+                      Name
+                      <img src="dishly/admin/sort.svg" alt="" [class.descending]="!ascending()" />
+                    </button>
+                  </th>
+                  <th scope="col">{{ group() === 0 ? 'Group' : 'Example ingredients' }}</th>
+                  <th scope="col">{{ group() === 0 ? 'Recipes' : 'Ingredients' }}</th>
+                  <th scope="col">Last updated</th>
+                  <th scope="col">Actions</th>
                 </tr>
-              } @empty {
-                <tr>
-                  <td colspan="2">
-                    {{ busy() ? 'Loading…' : search().trim() ? 'No results found.' : 'No items.' }}
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                @for (entry of visible(); track entry.catalog + '/' + entry.code) {
+                  <tr>
+                    <td>{{ entry.name }}</td>
+                    <td class="table-muted">
+                      @if (group() === 0) {
+                        <span class="group-label">{{ entry.label }}</span>
+                      } @else {
+                        {{ entry.examples ?? '—' }}
+                      }
+                    </td>
+                    <td>{{ entry.usageCount }}</td>
+                    <td class="table-muted">
+                      {{ (entry.updatedAt | date: 'dd.MM.yyyy.') ?? '—' }}
+                    </td>
+                    <td>
+                      <div class="actions">
+                        <button
+                          type="button"
+                          [disabled]="busy()"
+                          [attr.aria-label]="'Edit ' + entry.name"
+                          title="Edit"
+                          (click)="open(editor, entry)"
+                        >
+                          <img src="dishly/admin/edit.svg" alt="" />
+                        </button>
+                        <button
+                          type="button"
+                          [disabled]="busy()"
+                          [attr.aria-label]="'Delete ' + entry.name"
+                          title="Delete"
+                          (click)="open(editor, entry, true)"
+                        >
+                          <img src="dishly/admin/trash.svg" alt="" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="5">
+                      {{
+                        busy() ? 'Loading…' : search().trim() ? 'No results found.' : 'No items.'
+                      }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
           <div class="pagination">
             <span class="page-summary" aria-live="polite">
               @if (matching().length) {
                 Showing {{ pageStart() + 1 }}–{{ pageStart() + visible().length }} of
                 {{ matching().length }}
+                {{ group() === 0 ? 'types' : group() === 1 ? 'categories' : 'allergens' }}
               } @else {
                 Showing 0 items
               }
@@ -196,16 +285,104 @@
 
 <dialog #editor aria-labelledby="editor-title" (cancel)="busy() && $event.preventDefault()">
   <form (ngSubmit)="save(editor)">
-    <h2 id="editor-title">
-      {{ deleting ? 'Delete item' : selected ? 'Edit item' : 'New item' }}
-    </h2>
+    <div class="editor-heading">
+      <h2 id="editor-title">
+        {{ deleting ? 'Delete' : selected ? 'Edit' : 'Add' }}
+        {{ group() === 0 ? 'recipe type' : group() === 1 ? 'category' : 'allergen' }}
+      </h2>
+      <button
+        type="button"
+        class="close-editor"
+        aria-label="Close"
+        [disabled]="busy()"
+        (click)="editor.close()"
+      >
+        <img src="dishly/admin/close.svg" alt="" />
+      </button>
+    </div>
     @if (deleting) {
       <p>Are you sure you want to delete “{{ selected?.name }}”?</p>
     } @else {
+      @if (group() === 0) {
+        @if (!selected) {
+          <p class="table-muted">This type will be available in recipe forms and search.</p>
+        }
+        <label class="type-filter">
+          Type group *
+          <select name="typeGroup" [(ngModel)]="editorCatalog" [disabled]="busy()">
+            @for (type of recipeTypes; track type.catalog) {
+              <option
+                [value]="type.catalog"
+                [disabled]="!!selected?.usageCount && type.catalog !== selected?.catalog"
+              >
+                {{ type.label }}
+              </option>
+            }
+          </select>
+          @if (selected?.usageCount) {
+            <small>The group is locked while this type is used in recipes.</small>
+          } @else {
+            <small>Meal, dish, diet or preparation.</small>
+          }
+        </label>
+      }
+      @if (editorCatalog === 'allergens' && selected) {
+        <p class="table-muted">Update the allergen name and its linked ingredients.</p>
+      }
       <label>
-        Name
-        <input name="name" [(ngModel)]="name" maxlength="120" required autofocus />
+        {{ group() === 0 ? 'Type name' : group() === 1 ? 'Category name' : 'Allergen name' }} *
+        <input
+          name="name"
+          [(ngModel)]="name"
+          maxlength="120"
+          required
+          autofocus
+          placeholder="Enter name"
+        />
+        @if (group() === 0 && !selected) {
+          <small>The name must be unique within the selected group.</small>
+        }
       </label>
+      @if (editorCatalog === 'allergens') {
+        @if (ingredientsReady) {
+          <fieldset class="ingredient-picker" [disabled]="busy()">
+            <legend>Linked ingredients</legend>
+            <input
+              type="search"
+              name="ingredientSearch"
+              [(ngModel)]="ingredientSearch"
+              placeholder="Find ingredients…"
+              aria-label="Find ingredients"
+            />
+            <div class="ingredient-options">
+              @for (ingredient of matchingIngredients(); track ingredient.id) {
+                <label>
+                  <input
+                    type="checkbox"
+                    [checked]="ingredientIds.has(ingredient.id)"
+                    (change)="toggleIngredient(ingredient.id, $any($event.target).checked)"
+                  />
+                  {{ ingredient.name }}
+                </label>
+              } @empty {
+                <p>No ingredients found.</p>
+              }
+            </div>
+          </fieldset>
+          <p class="allergen-note">
+            <img src="dishly/admin/info.svg" alt="" />
+            Linked to {{ ingredientIds.size }}
+            {{ ingredientIds.size === 1 ? 'ingredient' : 'ingredients' }}. Changes also appear in
+            related recipes.
+          </p>
+        } @else if (busy()) {
+          <p role="status">Loading ingredients…</p>
+        } @else {
+          <button class="btn btn-outline" type="button" (click)="loadIngredients(editor)">
+            Retry loading ingredients
+          </button>
+        }
+      }
     }
     @if (dialogError()) {
       <p class="error" role="alert">{{ dialogError() }}</p>
@@ -219,9 +396,22 @@
         [class.btn-primary]="!deleting"
         [class.delete-button]="deleting"
         type="submit"
-        [disabled]="busy() || (!deleting && !name.trim())"
+        [disabled]="
+          busy() ||
+          (!deleting && (!name.trim() || (editorCatalog === 'allergens' && !ingredientsReady)))
+        "
       >
-        {{ busy() ? 'Please wait…' : deleting ? 'Delete' : 'Save' }}
+        {{
+          busy()
+            ? 'Please wait…'
+            : deleting
+              ? 'Delete'
+              : selected
+                ? 'Save changes'
+                : group() === 0
+                  ? 'Save type'
+                  : 'Save'
+        }}
       </button>
     </div>
   </form>
