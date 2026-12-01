@@ -3,6 +3,11 @@ import { CanActivateFn, Router } from '@angular/router';
 
 import { AuthSession } from '../services/auth-session';
 
-/** Sends users who are not logged in to the login page. */
-export const authGuard: CanActivateFn = () =>
-  inject(AuthSession).isLoggedIn() ? true : inject(Router).createUrlTree(['/login']);
+/** Pages for regular users only; administrators are sent to their own area. */
+export const userGuard: CanActivateFn = () => {
+  const role = inject(AuthSession).user()?.role;
+  if (role === 'USER') {
+    return true;
+  }
+  return inject(Router).createUrlTree([role === 'ADMIN' ? '/admin' : '/login']);
+};

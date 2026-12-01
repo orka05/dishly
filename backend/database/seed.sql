@@ -9,6 +9,25 @@ VALUES
     ('dishly_demo_reviewer_3', 'reviewer3@dishly.demo.test', '!demo-account!', now())
 ON CONFLICT DO NOTHING;
 
+INSERT INTO locations (country, region, city, latitude, longitude)
+SELECT seed.country, seed.region, seed.city, seed.latitude, seed.longitude
+FROM (VALUES
+    ('Serbia', 'Belgrade', 'Belgrade', 44.786568, 20.448922),
+    ('Serbia', 'Vojvodina', 'Novi Sad', 45.267136, 19.833549),
+    ('Serbia', 'Vojvodina', 'Subotica', 46.100376, 19.667587),
+    ('Serbia', 'Šumadija and Western Serbia', 'Kragujevac', 44.012794, 20.926773),
+    ('Serbia', 'Southern and Eastern Serbia', 'Niš', 43.320902, 21.895759)
+) AS seed(country, region, city, latitude, longitude)
+WHERE NOT EXISTS (SELECT 1 FROM locations WHERE locations.city = seed.city AND locations.country = seed.country);
+
+-- Demo user (password: user123) with a profile, own recipes and favorites.
+INSERT INTO app_users (username, email, password_hash, activated_at, location_id, bio)
+SELECT 'user', 'user@dishly.com', '$2a$10$1DLTDWMkaj1BvAsMXbY/hOVNPIEBKGmSQgbG34ayAqEme97rij/E6', now(), location.id,
+       'Home cook who loves quick weeknight dinners and anything with lemon.'
+FROM locations location
+WHERE location.city = 'Novi Sad' AND location.country = 'Serbia'
+ON CONFLICT DO NOTHING;
+
 CREATE TEMP TABLE demo_recipes (
     title text PRIMARY KEY,
     image text NOT NULL,
@@ -61,16 +80,24 @@ FROM demo_recipes demo
 JOIN app_users author ON author.email = 'author@dishly.demo.test'
                      AND author.username = 'dishly_demo_author'
 WHERE NOT EXISTS (
-    SELECT 1 FROM recipes existing WHERE existing.author_id = author.id AND existing.title = demo.title
+    SELECT 1 FROM recipes existing WHERE existing.title = demo.title
 );
+
+-- The demo user is the author of these recipes; the rest stay with the demo author.
+UPDATE recipes recipe
+SET author_id = demo_user.id, author_location_id = demo_user.location_id
+FROM app_users demo_user, app_users demo_author
+WHERE demo_user.username = 'user'
+  AND demo_author.username = 'dishly_demo_author'
+  AND recipe.author_id = demo_author.id
+  AND recipe.title IN ('Lemon Chicken & Orzo', 'Roasted Pumpkin Soup', 'Creamy Tomato Pasta', 'Berry & Yogurt Granola');
 
 CREATE TEMP VIEW demo_saved_recipes AS
 SELECT recipe.id, demo.*
 FROM demo_recipes demo
 JOIN recipes recipe ON recipe.title = demo.title
 JOIN app_users author ON author.id = recipe.author_id
-                     AND author.email = 'author@dishly.demo.test'
-                     AND author.username = 'dishly_demo_author';
+                     AND author.username IN ('dishly_demo_author', 'user');
 
 INSERT INTO ingredients (name, category_code, default_unit_code)
 SELECT seed.name, seed.category, seed.unit
@@ -122,6 +149,13 @@ CROSS JOIN LATERAL unnest(recipe.ratings) WITH ORDINALITY AS rating(stars, posit
 JOIN app_users reviewer ON reviewer.username = 'dishly_demo_reviewer_' || rating.position
                        AND reviewer.email = 'reviewer' || rating.position || '@dishly.demo.test'
 ON CONFLICT (recipe_id, user_id) DO NOTHING;
+
+INSERT INTO favorite_recipes (user_id, recipe_id)
+SELECT demo_user.id, recipe.id
+FROM demo_saved_recipes recipe
+JOIN app_users demo_user ON demo_user.username = 'user'
+WHERE recipe.title IN ('Mediterranean Grain Bowl', 'Chipotle Shrimp Tacos', 'Spinach & Ricotta Lasagna')
+ON CONFLICT DO NOTHING;
 
 DROP VIEW demo_saved_recipes;
 COMMIT;
