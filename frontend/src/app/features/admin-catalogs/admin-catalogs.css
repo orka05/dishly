@@ -29,7 +29,7 @@ h2 {
 .workspace {
   display: grid;
   grid-template-columns: 232px minmax(0, 1fr);
-  min-height: 100dvh;
+  min-height: calc(100dvh - 72px);
 }
 
 .sidebar {
@@ -73,14 +73,23 @@ h2 {
 
 .suggestion-count {
   margin-inline-start: auto;
+  min-width: 20px;
+  padding-inline: 4px;
+  border-radius: 6px;
+  background: var(--admin-highlight);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+  text-align: center;
 }
 
 .workspace-nav [aria-current],
 .workspace-nav button:enabled:hover {
   background: var(--admin-highlight);
   color: var(--color-text);
+}
+
+.workspace-nav [aria-current] {
+  font-weight: 700;
 }
 
 .sidebar-description {
@@ -108,10 +117,10 @@ h2 {
   padding: 28px 32px;
 }
 
-.btn.sign-out {
+.sign-out {
   align-self: flex-start;
-  width: auto;
-  margin-top: 24px;
+  margin-top: 36px;
+  font-size: inherit;
 }
 
 .page-header {
@@ -293,14 +302,34 @@ select {
   color: var(--admin-muted);
 }
 
+.catalog-table {
+  overflow-x: auto;
+}
+
 table {
   width: 100%;
+  min-width: 620px;
   border-collapse: collapse;
+  table-layout: fixed;
   text-align: left;
+}
+
+.name-column {
+  width: 32.3%;
+}
+.detail-column {
+  width: 23.6%;
+}
+.usage-column {
+  width: 14%;
+}
+.date-column {
+  width: 17.6%;
 }
 
 th,
 td {
+  padding-inline: 10px;
   overflow-wrap: anywhere;
 }
 
@@ -354,6 +383,24 @@ th button {
 .actions button {
   display: grid;
   place-items: center;
+}
+
+tbody tr:has(.actions button:enabled:is(:hover, :focus-visible)) {
+  background: var(--admin-highlight);
+}
+
+.group-label {
+  display: inline-block;
+  min-width: min(130px, 100%);
+  max-width: 100%;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: #f4f0ea;
+}
+
+.table-muted {
+  color: var(--admin-muted);
+  font-weight: 400;
 }
 
 .descending {
@@ -424,25 +471,6 @@ button:disabled:not(.btn-primary, .sections button) {
   white-space: nowrap;
 }
 
-dialog {
-  width: min(28rem, calc(100% - 2rem));
-  padding: 24px;
-}
-
-dialog form {
-  display: grid;
-  gap: 1rem;
-}
-
-dialog::backdrop {
-  background: rgb(25 25 25 / 45%);
-}
-
-.dialog-actions {
-  justify-content: flex-end;
-  gap: 12px;
-}
-
 .error {
   color: #a92619;
 }
@@ -468,6 +496,11 @@ dialog::backdrop {
 }
 
 @media (max-width: 760px) {
+  .group-label {
+    min-width: 0;
+    padding: 2px 6px;
+  }
+
   .workspace {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -480,16 +513,21 @@ dialog::backdrop {
     padding: 8px 16px;
   }
 
-  .btn.sign-out {
+  .sign-out {
     align-self: center;
     margin-top: 0;
   }
 
   .sidebar-heading,
   .sidebar-description,
-  .restricted,
-  .workspace-nav button {
+  .restricted {
     display: none;
+  }
+
+  .workspace-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
   }
 }
 
@@ -521,5 +559,14 @@ dialog::backdrop {
 
   .page-summary {
     flex-basis: 100%;
+  }
+
+  .admin-bar {
+    padding-inline: 16px;
+  }
+
+  .admin-brand span,
+  .admin-bar strong {
+    display: none;
   }
 }
