@@ -147,6 +147,14 @@ CREATE TABLE recipe_ratings (
     PRIMARY KEY (recipe_id, user_id)
 );
 
+-- Private collection of recipes a user marked as favorite.
+CREATE TABLE favorite_recipes (
+    user_id bigint NOT NULL REFERENCES app_users ON DELETE CASCADE,
+    recipe_id bigint NOT NULL REFERENCES recipes ON DELETE CASCADE,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (user_id, recipe_id)
+);
+
 CREATE VIEW recipe_allergens AS
 SELECT DISTINCT ri.recipe_id, a.code AS allergen_code, a.name AS allergen_name
 FROM recipe_ingredients ri

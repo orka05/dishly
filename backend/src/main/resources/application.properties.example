@@ -28,3 +28,8 @@ app.jwt.validity=30d
 #spring.mail.properties.mail.smtp.auth=true
 #spring.mail.properties.mail.smtp.starttls.enable=true
 #app.mail-from=Dishly <your.address@gmail.com>
+
+# --- Profile pictures ---
+app.avatar-dir=uploads/avatars
+spring.servlet.multipart.max-file-size=2MB
+spring.servlet.multipart.max-request-size=3MB

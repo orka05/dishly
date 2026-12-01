@@ -6,9 +6,12 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
 @Entity
@@ -37,6 +40,16 @@ public class AppUser {
 
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private Instant createdAt = Instant.now();
+
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "location_id")
+	private Location location;
+
+	private String bio;
+
+	/** File name of the uploaded profile picture, relative to the avatar storage directory. */
+	@Column(name = "avatar_path")
+	private String avatarPath;
 
 	protected AppUser() {
 	}
@@ -83,5 +96,27 @@ public class AppUser {
 
 	public Instant getCreatedAt() {
 		return createdAt;
+	}
+
+	/** Changing the location only affects recipes published afterwards. */
+	public void updateProfile(String bio, Location location) {
+		this.bio = bio;
+		this.location = location;
+	}
+
+	public void setAvatarPath(String avatarPath) {
+		this.avatarPath = avatarPath;
+	}
+
+	public Location getLocation() {
+		return location;
+	}
+
+	public String getBio() {
+		return bio;
+	}
+
+	public String getAvatarPath() {
+		return avatarPath;
 	}
 }
