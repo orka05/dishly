@@ -1,14 +1,11 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AuthSession } from '../../core/services/auth-session';
-
-interface Entry {
-  code: string;
-  name: string;
-}
+import { AdminCatalogApi } from './admin-catalog-api';
+import { Catalog, CatalogEntry } from './admin-catalog.models';
 
 @Component({
   selector: 'app-admin-catalogs',
@@ -18,12 +15,11 @@ interface Entry {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdminCatalogs {
-  private readonly http = inject(HttpClient);
+  private readonly api = inject(AdminCatalogApi);
   private readonly router = inject(Router);
   protected readonly session = inject(AuthSession);
-  private readonly options = { headers: { 'X-Requested-With': 'XMLHttpRequest' } };
-  private readonly entries = signal<Entry[]>([]);
-  private readonly counts = signal<Record<string, number>>({});
+  private readonly entries = signal<CatalogEntry[]>([]);
+  private readonly counts = signal<Partial<Record<Catalog, number>>>({});
   private readonly collator = new Intl.Collator('sr-Latn', { sensitivity: 'base' });
 
   protected readonly groups = [
@@ -48,14 +44,14 @@ export class AdminCatalogs {
       add: 'Add allergen',
       search: 'Search allergens by name…',
     },
-  ];
+  ] as const;
   protected readonly recipeTypes = [
     { label: 'Meal type', catalog: 'meal-types' },
     { label: 'Dish type', catalog: 'dish-types' },
     { label: 'Diet type', catalog: 'diet-types' },
-  ];
+  ] as const;
   protected readonly group = signal(2);
-  protected readonly catalog = signal('allergens');
+  protected readonly catalog = signal<Catalog>('allergens');
   protected readonly activeGroup = computed(() => this.groups[this.group()]);
   protected readonly groupCounts = computed(() => {
     const counts = this.counts();
@@ -96,7 +92,7 @@ export class AdminCatalogs {
   });
 
   protected name = '';
-  protected selected: Entry | null = null;
+  protected selected: CatalogEntry | null = null;
   protected deleting = false;
 
   async ngOnInit(): Promise<void> {
@@ -107,7 +103,7 @@ export class AdminCatalogs {
       );
       await Promise.allSettled(
         otherCatalogs.map(async ({ catalog }) => {
-          const entries = await this.fetchEntries(catalog);
+          const entries = await firstValueFrom(this.api.list(catalog));
           this.setCount(catalog, entries.length);
         }),
       );
@@ -119,7 +115,7 @@ export class AdminCatalogs {
     void this.router.navigateByUrl('/login', { replaceUrl: true });
   }
 
-  protected async selectCatalog(group: number, catalog: string): Promise<void> {
+  protected async selectCatalog(group: number, catalog: Catalog): Promise<void> {
     if (this.busy()) return;
     this.group.set(group);
     this.catalog.set(catalog);
@@ -145,7 +141,7 @@ export class AdminCatalogs {
     this.page.set(1);
   }
 
-  protected open(dialog: HTMLDialogElement, entry: Entry | null, deleting = false): void {
+  protected open(dialog: HTMLDialogElement, entry: CatalogEntry | null, deleting = false): void {
     this.selected = entry;
     this.name = entry?.name ?? '';
     this.deleting = deleting;
@@ -155,19 +151,17 @@ export class AdminCatalogs {
 
   protected async save(dialog: HTMLDialogElement): Promise<void> {
     const entry = this.selected;
-    const url = entry ? `${this.url}/${encodeURIComponent(entry.code)}` : this.url;
+    const catalog = this.catalog();
     const deleting = this.deleting;
     const name = this.name.trim();
 
     await this.request(async () => {
       if (deleting && entry) {
-        await firstValueFrom(this.http.delete(url, this.options));
+        await firstValueFrom(this.api.delete(catalog, entry.code));
         this.entries.update((entries) => entries.filter(({ code }) => code !== entry.code));
       } else {
         const saved = await firstValueFrom(
-          entry
-            ? this.http.put<Entry>(url, { name }, this.options)
-            : this.http.post<Entry>(url, { name }, this.options),
+          entry ? this.api.update(catalog, entry.code, name) : this.api.create(catalog, name),
         );
         this.entries.update((entries) => [
           ...entries.filter(({ code }) => code !== saved.code),
@@ -175,28 +169,20 @@ export class AdminCatalogs {
         ]);
         if (!entry) this.search.set('');
       }
-      this.setCount(this.catalog(), this.entries().length);
+      this.setCount(catalog, this.entries().length);
       this.page.set(Math.min(this.page(), this.pageCount()));
       dialog.close();
     }, dialog);
   }
 
-  private get url(): string {
-    return `/api/admin/catalogs/${this.catalog()}`;
-  }
-
   private async load(): Promise<void> {
     const catalog = this.catalog();
-    const entries = await this.fetchEntries(catalog);
+    const entries = await firstValueFrom(this.api.list(catalog));
     this.entries.set(entries);
     this.setCount(catalog, entries.length);
   }
 
-  private fetchEntries(catalog: string): Promise<Entry[]> {
-    return firstValueFrom(this.http.get<Entry[]>(`/api/admin/catalogs/${catalog}`, this.options));
-  }
-
-  private setCount(catalog: string, count: number): void {
+  private setCount(catalog: Catalog, count: number): void {
     this.counts.update((counts) => ({ ...counts, [catalog]: count }));
   }
 
