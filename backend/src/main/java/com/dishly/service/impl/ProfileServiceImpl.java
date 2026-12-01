@@ -60,6 +60,20 @@ public class ProfileServiceImpl implements ProfileService {
 		return recipeRepository.findFavorites(userId);
 	}
 
+	@Override
+	@Transactional
+	public void addFavorite(long userId, long recipeId) {
+		if (!recipeRepository.saveFavorite(userId, recipeId)) {
+			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Recipe not found.");
+		}
+	}
+
+	@Override
+	@Transactional
+	public void removeFavorite(long userId, long recipeId) {
+		recipeRepository.deleteFavorite(userId, recipeId);
+	}
+
 	@Transactional
 	@Override
 	public ProfileResponse updateProfile(long userId, UpdateProfileRequest request) {

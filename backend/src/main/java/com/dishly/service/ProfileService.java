@@ -17,6 +17,12 @@ public interface ProfileService {
 	/** Returns the user's favorite recipe cards. */
 	List<RecipeCard> getFavorites(long userId);
 
+	/** Saves an existing recipe to the user's favorites. Repeated calls preserve the original save. */
+	void addFavorite(long userId, long recipeId);
+
+	/** Removes a recipe from the user's favorites if it is saved. */
+	void removeFavorite(long userId, long recipeId);
+
 	/** Updates the user's bio and location and returns the updated profile. */
 	ProfileResponse updateProfile(long userId, UpdateProfileRequest request);
 

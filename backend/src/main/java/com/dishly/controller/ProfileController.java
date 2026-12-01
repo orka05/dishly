@@ -50,6 +50,18 @@ public class ProfileController {
 		return ResponseEntity.ok(profileService.getFavorites(userId(jwt)));
 	}
 
+	@PutMapping("/me/favorites/{recipeId}")
+	public ResponseEntity<Void> addFavorite(@AuthenticationPrincipal Jwt jwt, @PathVariable long recipeId) {
+		profileService.addFavorite(userId(jwt), recipeId);
+		return ResponseEntity.noContent().build();
+	}
+
+	@DeleteMapping("/me/favorites/{recipeId}")
+	public ResponseEntity<Void> removeFavorite(@AuthenticationPrincipal Jwt jwt, @PathVariable long recipeId) {
+		profileService.removeFavorite(userId(jwt), recipeId);
+		return ResponseEntity.noContent().build();
+	}
+
 	@PutMapping("/me")
 	public ResponseEntity<ProfileResponse> updateProfile(@AuthenticationPrincipal Jwt jwt,
 			@Valid @RequestBody UpdateProfileRequest request) {

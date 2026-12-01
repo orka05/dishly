@@ -41,6 +41,26 @@ public class ProfileRecipeRepositoryImpl implements ProfileRecipeRepository {
 				""", RecipeCardRowMapper.INSTANCE, userId);
 	}
 
+	@Override
+	public boolean saveFavorite(long userId, long recipeId) {
+		return Boolean.TRUE.equals(jdbcTemplate.queryForObject("""
+				WITH selected_recipe AS (
+				    SELECT id FROM recipes WHERE id = ? FOR KEY SHARE
+				),
+				saved_favorite AS (
+				    INSERT INTO favorite_recipes (user_id, recipe_id)
+				    SELECT ?, id FROM selected_recipe
+				    ON CONFLICT (user_id, recipe_id) DO NOTHING
+				)
+				SELECT EXISTS (SELECT 1 FROM selected_recipe)
+				""", Boolean.class, recipeId, userId));
+	}
+
+	@Override
+	public void deleteFavorite(long userId, long recipeId) {
+		jdbcTemplate.update("DELETE FROM favorite_recipes WHERE user_id = ? AND recipe_id = ?", userId, recipeId);
+	}
+
 	/** Deletes the recipe only if it belongs to the given author. Returns whether a recipe was deleted. */
 	@Override
 	public boolean deleteOwnRecipe(long recipeId, long authorId) {
