@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, input, linkedSignal, signal, viewChild } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
@@ -6,7 +7,9 @@ import { Observable, switchMap } from 'rxjs';
 
 import { ProfileChanges, UserProfile } from '../../core/models/profile.models';
 import { RecipeCard } from '../../core/models/recipe.models';
+import { recipeNavigationState, rememberRecipeListTab } from '../../core/recipe-navigation';
 import { AuthSession } from '../../core/services/auth-session';
+import { FavoriteRecipes } from '../../core/services/favorite-recipes';
 import { ProfileApi } from '../../core/services/profile-api';
 import { SiteNavigation } from '../../layout/site-navigation/site-navigation';
 import { ConfirmDialog } from '../../shared/components/confirm-dialog/confirm-dialog';
@@ -29,7 +32,9 @@ export class ProfilePage {
 
   private readonly session = inject(AuthSession);
   private readonly router = inject(Router);
+  private readonly location = inject(Location);
   private readonly api = inject(ProfileApi);
+  protected readonly favorites = inject(FavoriteRecipes);
 
   protected readonly isOwnProfile = computed(() => {
     const current = this.session.user()?.username;
@@ -43,14 +48,9 @@ export class ProfilePage {
   });
 
   protected readonly activeTab = linkedSignal<ProfileTab>(() => {
-    this.username();
-    return 'recipes';
-  });
-
-  // Favorites are private, so they are loaded only for the owner and only when the tab is opened.
-  protected readonly favorites = rxResource({
-    params: () => (this.isOwnProfile() && this.activeTab() === 'favorites' ? true : undefined),
-    stream: () => this.api.getFavorites(),
+    return this.isOwnProfile() && recipeNavigationState(this.location).recipeListTab === 'favorites'
+      ? 'favorites'
+      : 'recipes';
   });
 
   protected readonly locations = rxResource({
@@ -60,7 +60,7 @@ export class ProfilePage {
 
   protected readonly visibleRecipes = computed<RecipeCard[]>(() => {
     if (this.activeTab() === 'favorites') {
-      return this.favorites.hasValue() ? this.favorites.value() : [];
+      return this.isOwnProfile() ? this.favorites.recipes() : [];
     }
     return this.profile.hasValue() ? this.profile.value().recipes : [];
   });
@@ -75,6 +75,7 @@ export class ProfilePage {
 
   protected selectTab(tab: ProfileTab): void {
     this.activeTab.set(tab);
+    rememberRecipeListTab(this.location, tab);
   }
 
   protected saveProfile({ avatar, ...details }: ProfileChanges): void {
@@ -99,7 +100,8 @@ export class ProfilePage {
     }
     this.run(
       this.api.deleteRecipe(recipe.id),
-      () =>
+      () => {
+        this.favorites.forgetDeletedRecipe(recipe.id);
         this.profile.update((profile) =>
           profile
             ? {
@@ -108,7 +110,8 @@ export class ProfilePage {
                 recipes: profile.recipes.filter((item) => item.id !== recipe.id),
               }
             : profile,
-        ),
+        );
+      },
       'The recipe could not be deleted.',
     );
     this.recipeToDelete.set(null);

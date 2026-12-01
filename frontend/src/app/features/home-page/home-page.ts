@@ -1,9 +1,11 @@
+import { Location } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
 import { PantryRecipes, RecipeCard } from '../../core/models/recipe.models';
 import { RecipeApi } from '../../core/recipe-api';
+import { recipeNavigationState, rememberRecipeListTab } from '../../core/recipe-navigation';
 import { AuthSession } from '../../core/services/auth-session';
 import { SiteNavigation } from '../../layout/site-navigation/site-navigation';
 import { MealCard } from '../../shared/components/meal-card/meal-card';
@@ -25,12 +27,15 @@ type RecipeListState =
 export class HomePage {
   private readonly recipes = inject(RecipeApi);
   private readonly session = inject(AuthSession);
+  private readonly location = inject(Location);
   protected readonly sections = [
     { id: 'popular', title: 'Popular', description: 'Highest-rated recipes', sort: 'rating' },
     { id: 'recent', title: 'Newest', description: 'Recently added recipes', sort: 'newest' },
     { id: 'ingredients', title: 'From my ingredients', description: 'Recipes you can make with your ingredients', sort: null },
   ] as const;
-  protected readonly activeTab = signal(0);
+  protected readonly activeTab = signal(
+    Math.max(0, this.sections.findIndex(({ id }) => id === recipeNavigationState(this.location).recipeListTab)),
+  );
   private readonly request = computed(() => ({
     sort: this.sections[this.activeTab()].sort,
     userId: this.session.user()?.id,
@@ -57,6 +62,11 @@ export class HomePage {
     ),
     { initialValue: { status: 'loading' } as RecipeListState },
   );
+
+  protected selectTab(index: number): void {
+    this.activeTab.set(index);
+    rememberRecipeListTab(this.location, this.sections[index].id);
+  }
 
   protected moveTabFocus(event: KeyboardEvent): void {
     const tab = event.target;
@@ -85,7 +95,7 @@ export class HomePage {
     }
 
     event.preventDefault();
-    this.activeTab.set(next);
+    this.selectTab(next);
     tab.parentElement?.querySelectorAll('button')[next]?.focus();
   }
 }

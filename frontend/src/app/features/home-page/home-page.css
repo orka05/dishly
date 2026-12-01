@@ -24,6 +24,10 @@ h1 {
   letter-spacing: -0.035em;
 }
 
+.heading-accent {
+  color: var(--accent);
+}
+
 .meal-tabs {
   display: flex;
   gap: 16px;

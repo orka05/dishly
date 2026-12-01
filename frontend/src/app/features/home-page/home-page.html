@@ -1,7 +1,7 @@
 <app-site-navigation />
 
 <main id="home-page">
-  <h1>What are we cooking today?</h1>
+  <h1>What are we <span class="heading-accent">cooking</span> today?</h1>
 
   <div class="meal-tabs" role="tablist" aria-label="Browse recipes" (keydown)="moveTabFocus($event)">
     @for (section of sections; track section.id; let index = $index) {
@@ -12,7 +12,7 @@
         [attr.aria-selected]="activeTab() === index"
         [attr.tabindex]="activeTab() === index ? 0 : -1"
         aria-controls="meal-results"
-        (click)="activeTab.set(index)"
+        (click)="selectTab(index)"
       >
         {{ section.title }}
       </button>
