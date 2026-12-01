@@ -1,13 +1,49 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
-import { Catalog, CatalogEntry } from './admin-catalog.models';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { Observable, tap } from 'rxjs';
+import { Catalog, CatalogEntry, CategorySuggestion } from './admin-catalog.models';
 
 @Injectable({ providedIn: 'root' })
 export class AdminCatalogApi {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = '/api/admin/catalogs';
   private readonly options = { headers: { 'X-Requested-With': 'XMLHttpRequest' } };
+  private readonly suggestionRows = signal<CategorySuggestion[] | null>(null);
+  readonly suggestions = this.suggestionRows.asReadonly();
+  readonly pendingSuggestionCount = computed(
+    () => this.suggestions()?.filter(({ status }) => status === 'PENDING').length,
+  );
+
+  listSuggestions(): Observable<CategorySuggestion[]> {
+    return this.http
+      .get<CategorySuggestion[]>(`${this.baseUrl}/suggestions`, this.options)
+      .pipe(tap((rows) => this.suggestionRows.set(rows)));
+  }
+
+  reviewSuggestion(id: string, decision: 'approve' | 'reject', name: string): Observable<void> {
+    return this.http
+      .post<void>(
+        `${this.baseUrl}/suggestions/${encodeURIComponent(id)}/${decision}`,
+        decision === 'approve' ? { name } : null,
+        this.options,
+      )
+      .pipe(
+        tap(() =>
+          this.suggestionRows.update(
+            (rows) =>
+              rows?.map((row) =>
+                row.id === id
+                  ? {
+                      ...row,
+                      status: decision === 'approve' ? 'ACCEPTED' : 'REJECTED',
+                      approvedName: decision === 'approve' ? name : null,
+                    }
+                  : row,
+              ) ?? null,
+          ),
+        ),
+      );
+  }
 
   list(catalog: Catalog): Observable<CatalogEntry[]> {
     return this.http.get<CatalogEntry[]>(`${this.baseUrl}/${catalog}`, this.options);

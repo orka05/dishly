@@ -53,6 +53,19 @@ CREATE TABLE ingredients (
     default_unit_code text NOT NULL REFERENCES measurement_units,
     brand text CHECK (btrim(brand) <> '')
 );
+CREATE TABLE ingredient_category_suggestions (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    ingredient_id bigint NOT NULL REFERENCES ingredients ON DELETE CASCADE,
+    suggested_by bigint REFERENCES app_users ON DELETE SET NULL,
+    name text NOT NULL CHECK (char_length(btrim(name)) BETWEEN 1 AND 120),
+    explanation text NOT NULL CHECK (btrim(explanation) <> ''),
+    status text NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'ACCEPTED', 'REJECTED')),
+    created_at timestamptz NOT NULL DEFAULT now(),
+    reviewed_at timestamptz,
+    approved_name text CHECK (approved_name IS NULL OR (status = 'ACCEPTED' AND char_length(btrim(approved_name)) BETWEEN 1 AND 120)),
+    CHECK ((status = 'PENDING') = (reviewed_at IS NULL))
+);
+
 CREATE TABLE user_ingredients (
     user_id bigint NOT NULL REFERENCES app_users ON DELETE CASCADE,
     ingredient_id bigint NOT NULL REFERENCES ingredients ON DELETE CASCADE,

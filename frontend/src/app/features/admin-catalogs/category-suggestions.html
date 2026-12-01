@@ -1,0 +1,188 @@
+<header class="page-header">
+  <p class="breadcrumb">Administration / Category suggestions</p>
+  <h1>Category suggestions</h1>
+  <p>Review user suggestions and expand the ingredient catalog.</p>
+</header>
+
+<section class="panel" aria-labelledby="suggestion-list-title">
+  <div class="list-header">
+    <h2 id="suggestion-list-title">{{ title() }} suggestions</h2>
+    <nav class="statuses" aria-label="Filter by status">
+      @for (item of statuses; track item.value) {
+        <button
+          type="button"
+          [attr.aria-pressed]="status() === item.value"
+          [disabled]="saving()"
+          (click)="filter(item.value)"
+        >
+          {{ item.label
+          }}{{
+            item.value === 'PENDING' && !loading() && !loadError()
+              ? ' (' + pendingCount() + ')'
+              : ''
+          }}
+        </button>
+      }
+    </nav>
+    <div class="filters">
+      <input
+        type="search"
+        aria-label="Search suggestions"
+        placeholder="Search suggestions…"
+        [ngModel]="search()"
+        [disabled]="saving()"
+        (ngModelChange)="searchFor($event)"
+      />
+      <button type="button" [disabled]="saving()" (click)="sort()">
+        {{ newest() ? 'Newest first ↓' : 'Oldest first ↑' }}
+      </button>
+    </div>
+  </div>
+
+  @if (loadError()) {
+    <div class="list-header">
+      <p class="error" role="alert">{{ loadError() }}</p>
+      <button type="button" class="btn btn-outline" (click)="load()">Try again</button>
+    </div>
+  } @else {
+    <div class="table-scroll">
+      <table [attr.aria-busy]="loading()">
+        <thead>
+          <tr>
+            <th scope="col">Suggested category</th>
+            <th scope="col">Ingredient</th>
+            <th scope="col">Suggested by</th>
+            <th scope="col" [attr.aria-sort]="newest() ? 'descending' : 'ascending'">
+              Date {{ newest() ? '↓' : '↑' }}
+            </th>
+            <th scope="col">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of visible(); track row.id) {
+            <tr
+              class="suggestion-row"
+              [class.selected]="selected()?.id === row.id"
+              [class.selectable]="!saving()"
+              (click)="!saving() && open(row)"
+            >
+              <th scope="row">
+                <button
+                  type="button"
+                  class="suggestion-name"
+                  [attr.aria-pressed]="selected()?.id === row.id"
+                  [disabled]="saving()"
+                >
+                  {{ row.name
+                  }}{{
+                    row.approvedName && row.approvedName !== row.name
+                      ? ' (' + row.approvedName + ')'
+                      : ''
+                  }}
+                </button>
+              </th>
+              <td>{{ row.ingredient }}</td>
+              <td>{{ row.author ?? 'Deleted user' }}</td>
+              <td>{{ row.createdAt | date: 'dd.MM.yyyy.' }}</td>
+              <td>{{ title() }}</td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="5">{{ loading() ? 'Loading…' : 'No suggestions found.' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (results().length) {
+      <footer class="pagination">
+        <span
+          >Showing {{ offset() + 1 }}–{{ offset() + visible().length }} of
+          {{ results().length }} suggestions</span
+        >
+        <div>
+          @if (pageCount() > 1) {
+            <button
+              type="button"
+              [disabled]="page() === 1 || saving()"
+              (click)="showPage(page() - 1)"
+            >
+              Previous
+            </button>
+          }
+          <span>Page {{ page() }} of {{ pageCount() }}</span>
+          @if (pageCount() > 1) {
+            <button
+              type="button"
+              [disabled]="page() === pageCount() || saving()"
+              (click)="showPage(page() + 1)"
+            >
+              Next
+            </button>
+          }
+        </div>
+      </footer>
+    }
+  }
+</section>
+<p role="status" class="feedback">{{ feedback() }}</p>
+
+@if (selected(); as suggestion) {
+  <section class="panel details" aria-labelledby="suggestion-title">
+    <h2 id="suggestion-title">
+      {{ suggestion.name
+      }}{{
+        suggestion.approvedName && suggestion.approvedName !== suggestion.name
+          ? ' (' + suggestion.approvedName + ')'
+          : ''
+      }}
+    </h2>
+    <p class="muted">
+      Suggested for: {{ suggestion.ingredient }} · {{ suggestion.author ?? 'Deleted user' }}
+    </p>
+    <div class="explanation">
+      <h3>User explanation</h3>
+      <p>{{ suggestion.explanation }}</p>
+    </div>
+    @if (suggestion.status === 'PENDING') {
+      <form (ngSubmit)="review('approve')">
+        <div class="category-field">
+          <label>
+            New category name *
+            <input
+              name="categoryName"
+              [(ngModel)]="name"
+              maxlength="120"
+              required
+              [disabled]="saving()"
+            />
+          </label>
+          <p class="muted">
+            Accepting creates the category and links the ingredient “{{ suggestion.ingredient }}” to
+            it.
+          </p>
+        </div>
+        @if (reviewError()) {
+          <p class="error" role="alert">
+            {{ reviewError() }}
+            <button type="button" [disabled]="saving()" (click)="load()">Refresh list</button>
+          </p>
+        }
+        <div class="review-actions">
+          <button type="submit" class="btn btn-primary" [disabled]="saving() || !name.trim()">
+            Accept and add
+          </button>
+          <button
+            type="button"
+            class="btn btn-outline"
+            [disabled]="saving()"
+            (click)="review('reject')"
+          >
+            Reject suggestion
+          </button>
+        </div>
+      </form>
+    }
+  </section>
+}
