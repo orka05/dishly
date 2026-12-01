@@ -195,34 +195,4 @@ LEFT JOIN (
     FROM recipe_allergens GROUP BY recipe_id
 ) a ON a.recipe_id = r.id;
 
-INSERT INTO meal_types VALUES
-    ('BREAKFAST', 'Doručak'), ('LUNCH', 'Ručak'), ('DINNER', 'Večera'), ('MAIN', 'Glavna jela'),
-    ('APPETIZER', 'Predjela'), ('SALAD', 'Salate'), ('DESSERT', 'Deserti'), ('DRINK', 'Pića');
-INSERT INTO dish_types VALUES
-    ('SOUP', 'Supa'), ('STEW', 'Čorba'), ('PASTA', 'Testenina'), ('PIZZA', 'Pica'),
-    ('SANDWICH', 'Sendvič'), ('BURGER', 'Burger'), ('RISOTTO', 'Rižoto'), ('MEAT', 'Jelo od mesa'),
-    ('FISH', 'Jelo od ribe'), ('VEGETABLE', 'Jelo od povrća'), ('BAKERY', 'Pekarski proizvod'),
-    ('CAKE', 'Kolač'), ('LAYER_CAKE', 'Torta'), ('PANCAKES', 'Palačinke');
-INSERT INTO diet_types VALUES
-    ('VEGETARIAN', 'Vegetarijanska'), ('VEGAN', 'Veganska'), ('FASTING', 'Posna'),
-    ('NON_FASTING', 'Mrsna'), ('CHRONO', 'Hrono'), ('PESCATARIAN', 'Pesketarijanska');
-INSERT INTO preparation_types VALUES
-    ('BOIL', 'Kuvanje'), ('BAKE', 'Pečenje'), ('FRY', 'Prženje'), ('SAUTE', 'Dinstanje'),
-    ('GRILL', 'Grilovanje'), ('BREAD', 'Pohovanje'), ('STEAM', 'Kuvanje na pari'),
-    ('NO_HEAT', 'Bez termičke obrade'), ('OTHER', 'Ostalo');
-INSERT INTO ingredient_categories VALUES
-    ('VEGETABLES', 'Povrće'), ('FRUIT', 'Voće'), ('MEAT', 'Meso'), ('FISH', 'Riba'),
-    ('DAIRY', 'Mlečni proizvodi'), ('GRAINS', 'Žitarice'), ('SPICES', 'Začini'),
-    ('NUTS', 'Orašasti plodovi');
-INSERT INTO measurement_units VALUES
-    ('G', 'gram'), ('KG', 'kilogram'), ('ML', 'mililitar'), ('L', 'litar'),
-    ('PCS', 'komad'), ('TSP', 'kašičica'), ('TBSP', 'kašika');
-INSERT INTO allergens VALUES
-    ('MILK', 'Mleko'), ('GLUTEN', 'Gluten'), ('PEANUT', 'Kikiriki');
-
--- Initial administrator (development password: Admin123). Change it before any real deployment.
-INSERT INTO app_users (username, email, password_hash, role, activated_at)
-VALUES ('admin', 'admin@dishly.com', '$2a$10$yUTGuN5PK3tAMj5.SMIDK.AiDoML9kJFI1kLuVVWGhZBmoSRRuDW2', 'ADMIN', now())
-ON CONFLICT DO NOTHING;
-
 COMMIT;
