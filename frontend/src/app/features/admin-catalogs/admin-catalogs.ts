@@ -8,11 +8,12 @@ import { AuthSession } from '../../core/services/auth-session';
 import { AdminCatalogApi } from './admin-catalog-api';
 import { Catalog, CatalogIngredient, CatalogItem, RecipeType } from './admin-catalog.models';
 import { CategorySuggestions } from './category-suggestions';
+import { CategorySuggestionsState } from './category-suggestions-state';
 
 @Component({
   selector: 'app-admin-catalogs',
   imports: [DatePipe, FormsModule, RouterLink, CategorySuggestions],
-  providers: [AdminCatalogApi],
+  providers: [CategorySuggestionsState],
   templateUrl: './admin-catalogs.html',
   styleUrls: ['./admin-catalog-shell.css', './admin-catalogs.css', './admin-catalog-editor.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -20,7 +21,8 @@ import { CategorySuggestions } from './category-suggestions';
 export class AdminCatalogs {
   protected readonly showSuggestions = signal(false);
   private readonly api = inject(AdminCatalogApi);
-  protected readonly pendingSuggestionCount = this.api.pendingSuggestionCount;
+  private readonly suggestionsState = inject(CategorySuggestionsState);
+  protected readonly pendingSuggestionCount = this.suggestionsState.pendingCount;
   private readonly router = inject(Router);
   protected readonly session = inject(AuthSession);
   private readonly entries = signal<Partial<Record<Catalog, CatalogItem[]>>>({});
@@ -89,24 +91,23 @@ export class AdminCatalogs {
     const recipeFilter = this.recipeFilter();
     const usageFilter = this.usageFilter();
     const entries = this.entries();
-    const groups =
-      this.group() === 0
-        ? this.recipeTypes.filter(
-            ({ catalog }) => recipeFilter === 'all' || catalog === recipeFilter,
-          )
-        : [this.activeGroup()];
-    return groups
+    const viewingRecipeTypes = this.group() === 0;
+    const catalogs = viewingRecipeTypes
+      ? this.recipeTypes.filter(({ catalog }) => recipeFilter === 'all' || catalog === recipeFilter)
+      : [this.activeGroup()];
+    const filterByUsage = !viewingRecipeTypes && usageFilter !== 'all';
+    const sortDirection = this.ascending() ? 1 : -1;
+
+    return catalogs
       .flatMap(({ catalog, label }) =>
         (entries[catalog] ?? []).map((entry) => ({ ...entry, catalog, label })),
       )
       .filter(
         ({ name, usageCount }) =>
           name.toLocaleLowerCase('sr-Latn').includes(term) &&
-          (this.group() === 0 ||
-            usageFilter === 'all' ||
-            (usageFilter === 'in-use') === usageCount > 0),
+          (!filterByUsage || (usageCount > 0) === (usageFilter === 'in-use')),
       )
-      .sort((a, b) => this.collator.compare(a.name, b.name) * (this.ascending() ? 1 : -1));
+      .sort((a, b) => this.collator.compare(a.name, b.name) * sortDirection);
   });
   protected readonly pageCount = computed(() =>
     Math.max(1, Math.ceil(this.matching().length / this.pageSize())),
@@ -134,7 +135,7 @@ export class AdminCatalogs {
     await this.request(async () => {
       const results = await Promise.allSettled([
         this.loadCatalogs(),
-        firstValueFrom(this.api.listSuggestions()),
+        this.suggestionsState.load(),
       ]);
       if (results[0].status === 'rejected') throw results[0].reason;
     });
@@ -303,23 +304,23 @@ export class AdminCatalogs {
       await action();
     } catch (error) {
       const status = error instanceof HttpErrorResponse ? error.status : 0;
-      if (status === 401 || status === 403) {
-        (dialog ? this.dialogError : this.error).set('Administrator access is required.');
-      } else {
-        const message =
-          status === 409
-            ? this.deleting
-              ? 'This item is in use and cannot be deleted.'
-              : this.selected && this.selected.catalog !== this.editorCatalog
-                ? 'This type is in use or already exists in the selected group.'
-                : 'An item with this name already exists.'
-            : status === 404 && dialog
-              ? 'This item is no longer available. Refresh the list and try again.'
-              : 'The request failed. Try again.';
-        (dialog ? this.dialogError : this.error).set(message);
-      }
+      const errorMessage = dialog ? this.dialogError : this.error;
+      errorMessage.set(this.getRequestError(status, !!dialog));
     } finally {
       this.busy.set(false);
     }
+  }
+
+  private getRequestError(status: number, inDialog: boolean): string {
+    if (status === 401 || status === 403) return 'Administrator access is required.';
+    if (status === 404 && inDialog) {
+      return 'This item is no longer available. Refresh the list and try again.';
+    }
+    if (status !== 409) return 'The request failed. Try again.';
+    if (this.deleting) return 'This item is in use and cannot be deleted.';
+    if (this.selected && this.selected.catalog !== this.editorCatalog) {
+      return 'This type is in use or already exists in the selected group.';
+    }
+    return 'An item with this name already exists.';
   }
 }

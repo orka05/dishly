@@ -3,7 +3,6 @@ import { Location } from '@angular/common';
 
 @Component({
   selector: 'app-auth-layout',
-  standalone: false,
   templateUrl: './auth-layout.html',
   styleUrl: './auth-layout.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

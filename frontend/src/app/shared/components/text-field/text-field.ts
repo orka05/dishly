@@ -20,7 +20,6 @@ let nextId = 0;
 
 @Component({
   selector: 'app-text-field',
-  standalone: false,
   templateUrl: './text-field.html',
   styleUrl: './text-field.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

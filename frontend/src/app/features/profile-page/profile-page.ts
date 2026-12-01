@@ -5,12 +5,12 @@ import { Router } from '@angular/router';
 import { Observable, switchMap } from 'rxjs';
 
 import { ProfileChanges, UserProfile } from '../../core/models/profile.models';
-import { RecipeCard } from '../../core/recipe-api';
+import { RecipeCard } from '../../core/models/recipe.models';
 import { AuthSession } from '../../core/services/auth-session';
 import { ProfileApi } from '../../core/services/profile-api';
 import { SiteNavigation } from '../../layout/site-navigation/site-navigation';
 import { ConfirmDialog } from '../../shared/components/confirm-dialog/confirm-dialog';
-import { MealCard } from '../home-page/meal-card/meal-card';
+import { MealCard } from '../../shared/components/meal-card/meal-card';
 import { ProfileEditDialog } from './profile-edit-dialog/profile-edit-dialog';
 import { ProfileHeader } from './profile-header/profile-header';
 

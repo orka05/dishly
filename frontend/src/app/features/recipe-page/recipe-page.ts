@@ -1,7 +1,8 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { recipeImageUrl, type RecipeDetails } from '../../core/recipe-api';
+import { recipeImageUrl } from '../../shared/recipe-image-url';
+import type { RecipePageData } from './recipe-resolver';
 import { SiteNavigation } from '../../layout/site-navigation/site-navigation';
 
 @Component({
@@ -11,7 +12,7 @@ import { SiteNavigation } from '../../layout/site-navigation/site-navigation';
   styleUrl: './recipe-page.css',
 })
 export class RecipePage {
-  readonly recipe = input.required<RecipeDetails | 'not-found' | 'error'>();
+  readonly recipe = input.required<RecipePageData>();
   protected readonly imageUrl = computed(() => {
     const recipe = this.recipe();
     return typeof recipe === 'string' ? '' : recipeImageUrl(recipe.coverImagePath);

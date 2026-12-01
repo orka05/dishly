@@ -1,4 +1,4 @@
-import { RecipeCard } from '../recipe-api';
+import { RecipeCard } from './recipe.models';
 
 export interface LocationOption {
   id: number;

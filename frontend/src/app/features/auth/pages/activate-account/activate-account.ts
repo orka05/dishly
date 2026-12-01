@@ -1,12 +1,13 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { AuthApi } from '../../../../core/services/auth-api';
+import { AuthLayout } from '../../components/auth-layout/auth-layout';
 
 /** Opened from the activation email: /activate?token=... */
 @Component({
   selector: 'app-activate-account',
-  standalone: false,
+  imports: [AuthLayout, RouterLink],
   templateUrl: './activate-account.html',
   styleUrl: '../../auth-form.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,23 +1,8 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { inject, NgModule } from '@angular/core';
-import { ResolveFn, Router, RouterModule, Routes } from '@angular/router';
-import { catchError, of } from 'rxjs';
+import { Router, RouterModule, Routes } from '@angular/router';
 import { userGuard } from './core/guards/auth-guard';
-import { RecipeApi, RecipeDetails } from './core/recipe-api';
 import { AuthSession } from './core/services/auth-session';
-
-const resolveRecipe: ResolveFn<RecipeDetails | 'not-found' | 'error'> = (route) => {
-  const id = route.paramMap.get('id');
-  if (!id || !/^[1-9]\d*$/.test(id)) return 'not-found';
-
-  return inject(RecipeApi)
-    .getDetails(id)
-    .pipe(
-      catchError((error: HttpErrorResponse) =>
-        of<'not-found' | 'error'>(error.status === 404 ? 'not-found' : 'error'),
-      ),
-    );
-};
+import { resolveRecipe } from './features/recipe-page/recipe-resolver';
 
 const routes: Routes = [
   {
@@ -59,7 +44,7 @@ const routes: Routes = [
   { path: 'account', redirectTo: 'profile' },
   {
     path: '',
-    loadChildren: () => import('./features/auth/auth-module').then((module) => module.AuthModule),
+    loadChildren: () => import('./features/auth/auth.routes').then(({ authRoutes }) => authRoutes),
   },
   { path: '**', redirectTo: '' },
 ];

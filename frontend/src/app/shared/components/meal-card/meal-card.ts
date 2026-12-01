@@ -1,7 +1,8 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { recipeImageUrl, type RecipeCard } from '../../../core/recipe-api';
+import type { RecipeCard } from '../../../core/models/recipe.models';
+import { recipeImageUrl } from '../../recipe-image-url';
 
 @Component({
   selector: 'li[app-meal-card]',

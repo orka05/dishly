@@ -1,18 +1,21 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { FormBuilder, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 
 import { ApiProblem } from '../../../../core/models/auth.models';
 import { AuthApi } from '../../../../core/services/auth-api';
+import { GoogleButton } from '../../../../shared/components/google-button/google-button';
+import { TextField } from '../../../../shared/components/text-field/text-field';
 import { availabilityValidator } from '../../../../shared/validators/async-validators';
 import { FormValidators } from '../../../../shared/validators/form-validators';
+import { AuthLayout } from '../../components/auth-layout/auth-layout';
 
 @Component({
   selector: 'app-sign-up',
-  standalone: false,
+  imports: [AuthLayout, GoogleButton, ReactiveFormsModule, RouterLink, TextField],
   templateUrl: './sign-up.html',
   styleUrls: ['../../auth-form.css', './sign-up.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,

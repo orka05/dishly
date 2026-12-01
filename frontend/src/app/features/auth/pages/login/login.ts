@@ -1,13 +1,16 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { FormBuilder, Validators } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 
 import { ApiProblem } from '../../../../core/models/auth.models';
 import { AuthApi } from '../../../../core/services/auth-api';
+import { GoogleButton } from '../../../../shared/components/google-button/google-button';
+import { TextField } from '../../../../shared/components/text-field/text-field';
 import { AuthSession } from '../../../../core/services/auth-session';
 import { FormValidators } from '../../../../shared/validators/form-validators';
+import { AuthLayout } from '../../components/auth-layout/auth-layout';
 
 /** Messages shown after being redirected here, keyed by the `notice` query param. */
 const NOTICES: Record<string, string> = {
@@ -17,7 +20,7 @@ const NOTICES: Record<string, string> = {
 
 @Component({
   selector: 'app-login',
-  standalone: false,
+  imports: [AuthLayout, GoogleButton, ReactiveFormsModule, RouterLink, TextField],
   templateUrl: './login.html',
   styleUrls: ['../../auth-form.css', './login.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,

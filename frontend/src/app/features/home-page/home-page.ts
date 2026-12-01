@@ -2,10 +2,11 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
-import { PantryRecipes, RecipeApi, RecipeCard } from '../../core/recipe-api';
+import { PantryRecipes, RecipeCard } from '../../core/models/recipe.models';
+import { RecipeApi } from '../../core/recipe-api';
 import { AuthSession } from '../../core/services/auth-session';
 import { SiteNavigation } from '../../layout/site-navigation/site-navigation';
-import { MealCard } from './meal-card/meal-card';
+import { MealCard } from '../../shared/components/meal-card/meal-card';
 
 type RecipeListState =
   | { readonly status: 'loading' | 'error' | 'signed-out' }
