@@ -6,16 +6,20 @@ import { firstValueFrom } from 'rxjs';
 import { AuthSession } from '../../core/services/auth-session';
 import { AdminCatalogApi } from './admin-catalog-api';
 import { Catalog, CatalogEntry } from './admin-catalog.models';
+import { CategorySuggestions } from './category-suggestions';
 
 @Component({
   selector: 'app-admin-catalogs',
-  imports: [FormsModule],
+  imports: [FormsModule, CategorySuggestions],
+  providers: [AdminCatalogApi],
   templateUrl: './admin-catalogs.html',
   styleUrl: './admin-catalogs.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdminCatalogs {
+  protected readonly showSuggestions = signal(false);
   private readonly api = inject(AdminCatalogApi);
+  protected readonly pendingSuggestionCount = this.api.pendingSuggestionCount;
   private readonly router = inject(Router);
   protected readonly session = inject(AuthSession);
   private readonly entries = signal<CatalogEntry[]>([]);
@@ -97,22 +101,37 @@ export class AdminCatalogs {
 
   async ngOnInit(): Promise<void> {
     await this.request(async () => {
+      const suggestions = Promise.allSettled([firstValueFrom(this.api.listSuggestions())]);
       await this.load();
       const otherCatalogs = [...this.recipeTypes, ...this.groups.slice(1)].filter(
         ({ catalog }) => catalog !== this.catalog(),
       );
-      await Promise.allSettled(
-        otherCatalogs.map(async ({ catalog }) => {
+      await Promise.allSettled([
+        suggestions,
+        ...otherCatalogs.map(async ({ catalog }) => {
           const entries = await firstValueFrom(this.api.list(catalog));
           this.setCount(catalog, entries.length);
         }),
-      );
+      ]);
     });
   }
 
   protected signOut(): void {
     this.session.end();
     void this.router.navigateByUrl('/login', { replaceUrl: true });
+  }
+
+  protected showCatalog(): void {
+    if (!this.showSuggestions()) return;
+    this.showSuggestions.set(false);
+    void this.request(async () => {
+      if (this.catalog() === 'ingredient-categories') {
+        await this.load();
+      } else {
+        const categories = await firstValueFrom(this.api.list('ingredient-categories'));
+        this.setCount('ingredient-categories', categories.length);
+      }
+    });
   }
 
   protected async selectCatalog(group: number, catalog: Catalog): Promise<void> {

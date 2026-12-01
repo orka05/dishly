@@ -67,10 +67,20 @@ h2 {
   text-decoration: none;
 }
 
-.workspace-nav [aria-current] {
+.workspace-nav button:enabled {
+  cursor: pointer;
+}
+
+.suggestion-count {
+  margin-inline-start: auto;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.workspace-nav [aria-current],
+.workspace-nav button:enabled:hover {
   background: var(--admin-highlight);
   color: var(--color-text);
-  font-weight: 700;
 }
 
 .sidebar-description {
