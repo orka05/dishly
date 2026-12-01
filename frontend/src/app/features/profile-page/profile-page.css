@@ -1,0 +1,206 @@
+:host {
+  display: block;
+  min-height: 100dvh;
+  background: #faf7f0;
+  color: #181614;
+  --accent: #b94a00;
+  --warm-line: #e6ddd4;
+  --muted-text: #635950;
+  --highlight: #ffebcf;
+}
+
+.profile {
+  box-sizing: border-box;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding: 37px clamp(20px, 4.1667vw, 60px) 48px;
+}
+
+/* ---------- Tabs (same style as the home page) ---------- */
+
+.profile-tabs {
+  display: flex;
+  gap: 16px;
+  border-bottom: 1px solid var(--warm-line);
+}
+
+.profile-tabs button {
+  min-height: 36px;
+  padding: 0 12px 7px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1px;
+  background: none;
+  color: inherit;
+  font-size: 20px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.profile-tabs button:hover,
+.profile-tabs button[aria-selected='true'] {
+  color: var(--accent);
+}
+
+.profile-tabs button[aria-selected='true'] {
+  border-bottom-color: #ff8000;
+  font-weight: 800;
+}
+
+.section-description {
+  margin: 14px 0 0;
+  color: var(--muted-text);
+  font-size: 16px;
+}
+
+.status {
+  margin: 0 0 20px;
+  color: var(--muted-text);
+}
+
+.status--error {
+  color: #c0392b;
+}
+
+/* ---------- Recipe grid ---------- */
+
+.meals {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.new-recipe {
+  min-height: 260px;
+}
+
+.new-recipe__button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  height: 100%;
+  border: 2px dashed #f0b878;
+  border-radius: 16px;
+  background: #fffdfa;
+  color: var(--accent);
+  font: inherit;
+  font-size: 18px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.new-recipe__button:hover {
+  background: var(--highlight);
+}
+
+.new-recipe__plus {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background:
+    linear-gradient(currentColor, currentColor) center / 18px 2px no-repeat,
+    linear-gradient(currentColor, currentColor) center / 2px 18px no-repeat;
+  box-shadow: inset 0 0 0 2px #ff8000;
+}
+
+.card-actions {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 1;
+  display: flex;
+  gap: 8px;
+}
+
+.card-action {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(255 253 250 / 92%);
+  box-shadow: 0 2px 6px rgb(24 22 20 / 18%);
+  color: #181614;
+  cursor: pointer;
+}
+
+.card-action:hover {
+  background: var(--highlight);
+  color: var(--accent);
+}
+
+.card-action--danger:hover {
+  background: #fde4df;
+  color: #c0392b;
+}
+
+.icon {
+  display: block;
+  width: 16px;
+  height: 16px;
+  background: currentColor;
+  mask: center / contain no-repeat;
+}
+
+.icon--edit {
+  mask-image: url('/dishly/admin/edit.svg');
+}
+
+.icon--trash {
+  mask-image: url('/dishly/admin/trash.svg');
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 900px) {
+  .meals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .profile {
+    padding-bottom: 84px;
+  }
+}
+
+@media (max-width: 600px) {
+  .profile {
+    padding: 18px 16px 84px;
+  }
+
+  .profile-tabs button {
+    padding-inline: 4px;
+    font-size: 15px;
+  }
+
+  .section-description {
+    font-size: 12px;
+  }
+
+  .meals {
+    gap: 10px;
+  }
+
+  .new-recipe {
+    min-height: 180px;
+  }
+
+  .card-actions {
+    top: 6px;
+    right: auto;
+    left: 6px;
+  }
+
+  .card-action {
+    width: 30px;
+    height: 30px;
+  }
+}

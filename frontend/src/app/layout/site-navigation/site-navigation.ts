@@ -27,7 +27,7 @@ export class SiteNavigation {
     { label: 'Groceries', icon: 'groceries' },
     { label: 'Favorites', icon: 'favorites' },
     this.session.isLoggedIn()
-      ? { label: 'Account', icon: 'account', path: '/account' }
+      ? { label: 'Account', icon: 'account', path: '/profile' }
       : { label: 'Log in', icon: 'account', path: '/login' },
   ]);
 }

@@ -1,0 +1,115 @@
+<app-site-navigation />
+
+<main class="profile">
+  @if (profile.hasValue()) {
+    @let user = profile.value();
+    <app-profile-header
+      [profile]="user"
+      [isOwnProfile]="isOwnProfile()"
+      (edit)="editDialog.open()"
+      (logout)="logout()"
+    />
+
+    @if (actionError(); as error) {
+      <p class="status status--error" role="alert">{{ error }}</p>
+    }
+
+    <div class="profile-tabs" role="tablist" aria-label="Profile recipes">
+      <button
+        type="button"
+        role="tab"
+        [attr.aria-selected]="activeTab() === 'recipes'"
+        (click)="selectTab('recipes')"
+      >
+        {{ isOwnProfile() ? 'My recipes' : 'Recipes' }}
+      </button>
+      @if (isOwnProfile()) {
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="activeTab() === 'favorites'"
+          (click)="selectTab('favorites')"
+        >
+          Favorites
+        </button>
+      }
+    </div>
+
+    <section
+      role="tabpanel"
+      [attr.aria-label]="activeTab() === 'favorites' ? 'Favorites' : 'Recipes'"
+    >
+      @if (activeTab() === 'favorites') {
+        <p class="section-description">Only you can see your favorite recipes.</p>
+      }
+
+      <ul class="meals">
+        @if (isOwnProfile() && activeTab() === 'recipes') {
+          <li class="new-recipe">
+            <!-- TODO: Open the recipe form once it exists. -->
+            <button type="button" class="new-recipe__button">
+              <span class="new-recipe__plus" aria-hidden="true"></span>
+              New recipe
+            </button>
+          </li>
+        }
+
+        @for (recipe of visibleRecipes(); track recipe.id) {
+          <li app-meal-card [meal]="recipe">
+            @if (isOwnProfile() && activeTab() === 'recipes') {
+              <div class="card-actions">
+                <!-- TODO: Open the recipe form once it exists. -->
+                <button
+                  type="button"
+                  class="card-action"
+                  [attr.aria-label]="'Edit ' + recipe.title"
+                >
+                  <span class="icon icon--edit" aria-hidden="true"></span>
+                </button>
+                <button
+                  type="button"
+                  class="card-action card-action--danger"
+                  [attr.aria-label]="'Delete ' + recipe.title"
+                  (click)="askToDelete(recipe)"
+                >
+                  <span class="icon icon--trash" aria-hidden="true"></span>
+                </button>
+              </div>
+            }
+          </li>
+        }
+      </ul>
+
+      @if (activeTab() === 'favorites' && favorites.isLoading()) {
+        <p class="section-description" role="status">Loading favorites...</p>
+      } @else if (!visibleRecipes().length && !(isOwnProfile() && activeTab() === 'recipes')) {
+        <p class="section-description">
+          {{
+            activeTab() === 'favorites' ? 'You have no favorite recipes yet.' : 'No recipes yet.'
+          }}
+        </p>
+      }
+    </section>
+
+    <app-profile-edit-dialog
+      #editDialog
+      [profile]="user"
+      [locations]="locations.hasValue() ? locations.value() : []"
+      (saved)="saveProfile($event)"
+    />
+  } @else if (profile.isLoading()) {
+    <p class="status" role="status">Loading profile...</p>
+  } @else if (notFound()) {
+    <p class="status" role="alert">This profile does not exist.</p>
+  } @else {
+    <p class="status status--error" role="alert">The profile could not be loaded.</p>
+  }
+</main>
+
+<app-confirm-dialog
+  #deleteDialog
+  title="Delete recipe?"
+  [message]="(recipeToDelete()?.title ?? 'This recipe') + ' will be permanently deleted.'"
+  confirmLabel="Delete"
+  (confirmed)="deleteRecipe()"
+/>

@@ -1,0 +1,63 @@
+<dialog #dialog class="dialog" aria-labelledby="edit-profile-title">
+  <form [formGroup]="form" (ngSubmit)="save()">
+    <h2 id="edit-profile-title" class="dialog__title">Edit profile</h2>
+
+    <div class="avatar-field">
+      <div class="avatar" aria-hidden="true">
+        @if (avatarPreview(); as preview) {
+          <img [src]="preview" alt="" />
+        } @else {
+          {{ profile().username.charAt(0).toUpperCase() }}
+        }
+      </div>
+      <div class="avatar-field__actions">
+        <label class="btn btn-outline avatar-upload">
+          Change photo
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/gif"
+            (change)="onAvatarSelected($event)"
+          />
+        </label>
+        @if (avatarPreview()) {
+          <button type="button" class="link-button" (click)="removeAvatar()">Remove</button>
+        }
+      </div>
+    </div>
+    @if (avatarError(); as error) {
+      <p class="field-error" role="alert">{{ error }}</p>
+    }
+
+    <label class="field">
+      <span class="field__label">Username</span>
+      <input class="field__input" [value]="profile().username" disabled />
+      <span class="field__hint">Your username can't be changed.</span>
+    </label>
+
+    <label class="field">
+      <span class="field__label">Region</span>
+      <select class="field__input" formControlName="locationId">
+        <option [ngValue]="null">Not specified</option>
+        @for (location of locations(); track location.id) {
+          <option [ngValue]="location.id">{{ location.label }}</option>
+        }
+      </select>
+      <span class="field__hint"
+        >New recipes will use this region. Published recipes keep theirs.</span
+      >
+    </label>
+
+    <label class="field">
+      <span class="field__label">Bio <span class="field__optional">(optional)</span></span>
+      <textarea class="field__input field__textarea" formControlName="bio" rows="4"></textarea>
+      <span class="field__hint field__counter"
+        >{{ form.controls.bio.value?.length ?? 0 }}/{{ bioMaxLength }}</span
+      >
+    </label>
+
+    <div class="dialog__actions">
+      <button type="button" class="btn btn-outline" (click)="close()">Cancel</button>
+      <button type="submit" class="btn btn-primary" [disabled]="form.invalid">Save changes</button>
+    </div>
+  </form>
+</dialog>

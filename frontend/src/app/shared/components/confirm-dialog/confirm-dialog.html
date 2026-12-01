@@ -1,0 +1,8 @@
+<dialog #dialog class="dialog" [attr.aria-label]="title()">
+  <h2 class="dialog__title">{{ title() }}</h2>
+  <p class="dialog__message">{{ message() }}</p>
+  <div class="dialog__actions">
+    <button type="button" class="btn btn-outline" (click)="close()">Cancel</button>
+    <button type="button" class="btn btn-primary" (click)="confirm()">{{ confirmLabel() }}</button>
+  </div>
+</dialog>

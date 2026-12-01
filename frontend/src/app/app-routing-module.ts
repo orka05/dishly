@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { inject, NgModule } from '@angular/core';
 import { ResolveFn, Router, RouterModule, Routes } from '@angular/router';
 import { catchError, of } from 'rxjs';
-import { authGuard } from './core/guards/auth-guard';
+import { userGuard } from './core/guards/auth-guard';
 import { RecipeApi, RecipeDetails } from './core/recipe-api';
 import { AuthSession } from './core/services/auth-session';
 
@@ -44,12 +44,19 @@ const routes: Routes = [
     resolve: { recipe: resolveRecipe },
   },
   {
-    path: 'account',
+    path: 'profile',
     loadComponent: () =>
-      import('./features/account-page/account-page').then((module) => module.AccountPage),
-    canActivate: [authGuard],
-    title: 'Account | Dishly',
+      import('./features/profile-page/profile-page').then((module) => module.ProfilePage),
+    canActivate: [userGuard],
+    title: 'Profile | Dishly',
   },
+  {
+    path: 'profile/:username',
+    loadComponent: () =>
+      import('./features/profile-page/profile-page').then((module) => module.ProfilePage),
+    title: 'Profile | Dishly',
+  },
+  { path: 'account', redirectTo: 'profile' },
   {
     path: '',
     loadChildren: () => import('./features/auth/auth-module').then((module) => module.AuthModule),
