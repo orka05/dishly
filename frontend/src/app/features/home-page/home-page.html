@@ -1,0 +1,67 @@
+<app-site-navigation />
+
+<main id="home-page">
+  <h1>What are we <span class="heading-accent">cooking</span> today?</h1>
+
+  <div class="meal-tabs" role="tablist" aria-label="Browse recipes" (keydown)="moveTabFocus($event)">
+    @for (section of sections; track section.id; let index = $index) {
+      <button
+        type="button"
+        role="tab"
+        [id]="section.id + '-tab'"
+        [attr.aria-selected]="activeTab() === index"
+        [attr.tabindex]="activeTab() === index ? 0 : -1"
+        aria-controls="meal-results"
+        (click)="selectTab(index)"
+      >
+        {{ section.title }}
+      </button>
+    }
+  </div>
+
+  @let section = sections[activeTab()];
+  <section id="meal-results" role="tabpanel" [attr.aria-labelledby]="section.id + '-tab'" tabindex="0">
+    <p class="section-description">{{ section.description }}</p>
+
+    @let result = results();
+    @switch (result.status) {
+      @case ('loading') {
+        <p class="section-description" role="status">Loading recipes…</p>
+      }
+      @case ('error') {
+        <p class="section-description" role="alert">Recipes could not be loaded.</p>
+      }
+      @case ('signed-out') {
+        <p class="section-description"><a routerLink="/login">Log in</a> to see what you can make.</p>
+      }
+      @case ('ready') {
+        @if (result.ingredients?.length) {
+          <ul class="pantry-ingredients" aria-label="Your available ingredients">
+            @for (ingredient of result.ingredients; track ingredient.id) {
+              <li>{{ ingredient.name }}</li>
+            }
+          </ul>
+        }
+        @if (result.cards.length) {
+          <ul class="meals">
+            @for (meal of result.cards; track meal.id; let index = $index) {
+              <li
+                app-meal-card
+                [meal]="meal"
+                [rank]="section.id === 'popular' && index < 3 && meal.averageRating !== null ? index + 1 : null"
+              ></li>
+            }
+          </ul>
+        } @else {
+          <p class="section-description">
+            @if (result.ingredients; as ingredients) {
+              {{ ingredients.length ? 'No recipes match your ingredients yet.' : 'You have no saved ingredients yet.' }}
+            } @else {
+              No recipes yet.
+            }
+          </p>
+        }
+      }
+    }
+  </section>
+</main>

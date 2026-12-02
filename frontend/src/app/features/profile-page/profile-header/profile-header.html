@@ -1,0 +1,38 @@
+@let user = profile();
+<section class="profile-header" aria-label="Profile">
+  <div class="avatar" aria-hidden="true">
+    @if (user.avatarUrl; as avatar) {
+      <img [src]="avatar" alt="" />
+    } @else {
+      {{ user.username.charAt(0).toUpperCase() }}
+    }
+  </div>
+
+  <div class="profile-info">
+    <h1>{{ user.username }}</h1>
+    <ul class="profile-meta">
+      @if (user.location; as location) {
+        <li class="chip"><span class="pin" aria-hidden="true"></span>{{ location.label }}</li>
+      }
+      <li>
+        <strong>{{ user.recipeCount }}</strong>
+        {{ user.recipeCount === 1 ? 'recipe' : 'recipes' }} published
+      </li>
+    </ul>
+    @if (user.bio; as bio) {
+      <p class="bio">{{ bio }}</p>
+    } @else if (isOwnProfile()) {
+      <p class="bio bio--empty">Add a short bio so others know what you like to cook.</p>
+    }
+  </div>
+
+  @if (isOwnProfile()) {
+    <div class="profile-actions">
+      <button type="button" class="btn btn-outline" (click)="edit.emit()">
+        <span class="icon icon--edit" aria-hidden="true"></span>
+        Edit profile
+      </button>
+      <button type="button" class="btn btn-logout" (click)="logout.emit()">Log out</button>
+    </div>
+  }
+</section>

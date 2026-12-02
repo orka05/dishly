@@ -1,8 +1,12 @@
 HELP.md
+/src/main/resources/application.properties
 target/
+uploads/
 .mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
+uploads/
 !**/src/test/**/target/
+uploads/
 
 ### STS ###
 .apt_generated

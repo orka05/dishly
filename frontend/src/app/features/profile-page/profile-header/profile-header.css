@@ -1,0 +1,196 @@
+:host {
+  display: block;
+  margin-bottom: 32px;
+  --accent: #b94a00;
+  --warm-line: #e6ddd4;
+  --muted-text: #635950;
+  --highlight: #ffebcf;
+}
+
+/* ---------- Header ---------- */
+
+.profile-header {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  padding: 28px;
+  border: 1px solid var(--warm-line);
+  border-radius: 16px;
+  background: #fffdfa;
+}
+
+.avatar {
+  display: grid;
+  flex: none;
+  overflow: hidden;
+  width: 120px;
+  height: 120px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--highlight);
+  color: var(--accent);
+  font-size: 48px;
+  font-weight: 900;
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.profile-info {
+  flex: 1;
+  min-width: 0;
+}
+
+h1 {
+  margin: 0 0 10px;
+  overflow-wrap: anywhere;
+  font-size: clamp(28px, 2.8vw, 40px);
+  font-weight: 900;
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+}
+
+.profile-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin: 0 0 12px;
+  padding: 0;
+  color: var(--muted-text);
+  font-size: 15px;
+  list-style: none;
+}
+
+.profile-meta strong {
+  color: #181614;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 100px;
+  background: var(--highlight);
+  color: var(--accent);
+  font-size: 14px;
+}
+
+.pin {
+  width: 10px;
+  height: 10px;
+  border-radius: 50% 50% 50% 0;
+  background: currentColor;
+  transform: rotate(-45deg);
+}
+
+.bio {
+  max-width: 60ch;
+  margin: 0;
+  line-height: 1.5;
+  /* Long words or links must wrap instead of overflowing the card; keep the user's line breaks. */
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.bio--empty {
+  color: var(--muted-text);
+  font-style: italic;
+}
+
+.profile-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  align-self: flex-start;
+}
+
+.profile-actions .btn {
+  width: auto;
+  height: 42px;
+  padding-inline: 20px;
+  border-radius: 16px;
+}
+
+.btn-logout {
+  background: var(--accent);
+  color: #fff;
+}
+
+.btn-logout:hover {
+  background: #9a3d00;
+}
+
+.icon {
+  display: block;
+  width: 16px;
+  height: 16px;
+  background: currentColor;
+  mask-position: center;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+}
+
+.icon--edit {
+  mask-image: url('/dishly/admin/edit.svg');
+}
+
+/* Small screens: name and stats stay next to the avatar; bio and actions move below. */
+@media (max-width: 720px) {
+  .profile-header {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 4px 16px;
+    padding: 20px;
+  }
+
+  .profile-info {
+    display: contents;
+  }
+
+  .avatar {
+    grid-row: 1 / span 2;
+    width: 72px;
+    height: 72px;
+    font-size: 30px;
+  }
+
+  h1 {
+    align-self: end;
+    margin: 0;
+    font-size: 24px;
+  }
+
+  .profile-meta {
+    align-self: start;
+    gap: 6px 12px;
+    margin: 0;
+    font-size: 13px;
+  }
+
+  .chip {
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .bio,
+  .profile-actions {
+    grid-column: 1 / -1;
+    margin-top: 12px;
+  }
+
+  .profile-actions {
+    flex-direction: row;
+  }
+
+  .profile-actions .btn {
+    flex: 1;
+    padding-inline: 12px;
+    white-space: nowrap;
+  }
+}
