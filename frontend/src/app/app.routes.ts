@@ -1,10 +1,10 @@
-import { inject, NgModule } from '@angular/core';
-import { Router, RouterModule, Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, Routes } from '@angular/router';
 import { userGuard } from './core/guards/auth-guard';
 import { AuthSession } from './core/services/auth-session';
 import { resolveRecipe } from './features/recipe-page/recipe-resolver';
 
-const routes: Routes = [
+export const routes: Routes = [
   {
     path: 'admin',
     loadComponent: () =>
@@ -48,14 +48,3 @@ const routes: Routes = [
   },
   { path: '**', redirectTo: '' },
 ];
-
-@NgModule({
-  imports: [
-    RouterModule.forRoot(routes, {
-      bindToComponentInputs: true,
-      scrollPositionRestoration: 'enabled',
-    }),
-  ],
-  exports: [RouterModule],
-})
-export class AppRoutingModule {}
