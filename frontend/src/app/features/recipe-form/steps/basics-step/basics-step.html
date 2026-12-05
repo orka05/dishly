@@ -1,0 +1,90 @@
+@let controls = group().controls;
+<div [formGroup]="group()">
+  <label class="field">
+    <span class="field__label">Recipe name</span>
+    <input
+      class="field__input"
+      formControlName="title"
+      placeholder="e.g. Grandma's apple pie"
+      [attr.maxlength]="textMaxLength"
+      autocomplete="off"
+    />
+    @if (error(controls.title); as message) {
+      <p class="field__error">{{ message }}</p>
+    }
+  </label>
+
+  <div class="field-grid" style="--columns: 3">
+    <label class="field">
+      <span class="field__label">Meal type</span>
+      <select class="field__input" formControlName="mealType">
+        <option value="" disabled>Choose</option>
+        @for (type of options().mealTypes; track type.code) {
+          <option [value]="type.code">{{ type.name }}</option>
+        }
+      </select>
+      @if (error(controls.mealType); as message) {
+        <p class="field__error">{{ message }}</p>
+      }
+    </label>
+
+    <label class="field">
+      <span class="field__label">Dish type</span>
+      <select class="field__input" formControlName="dishType">
+        <option value="" disabled>Choose</option>
+        @for (type of options().dishTypes; track type.code) {
+          <option [value]="type.code">{{ type.name }}</option>
+        }
+      </select>
+      @if (error(controls.dishType); as message) {
+        <p class="field__error">{{ message }}</p>
+      }
+    </label>
+
+    <label class="field">
+      <span class="field__label">Diet</span>
+      <select class="field__input" formControlName="dietType">
+        <option value="" disabled>Choose</option>
+        @for (type of options().dietTypes; track type.code) {
+          <option [value]="type.code">{{ type.name }}</option>
+        }
+      </select>
+      @if (error(controls.dietType); as message) {
+        <p class="field__error">{{ message }}</p>
+      }
+    </label>
+  </div>
+
+  <div class="field-grid">
+    <label class="field">
+      <span class="field__label">Servings</span>
+      <input
+        class="field__input"
+        type="number"
+        formControlName="servings"
+        min="1"
+        [max]="maxServings"
+      />
+      @if (error(controls.servings); as message) {
+        <p class="field__error">{{ message }}</p>
+      }
+    </label>
+
+    <label class="field">
+      <span class="field__label">Total time (minutes)</span>
+      <input
+        class="field__input"
+        type="number"
+        formControlName="totalMinutes"
+        min="1"
+        [max]="maxMinutes"
+        placeholder="e.g. 45"
+      />
+      @if (error(controls.totalMinutes); as message) {
+        <p class="field__error">{{ message }}</p>
+      } @else {
+        <span class="field__hint">Including preparation, cooking and resting.</span>
+      }
+    </label>
+  </div>
+</div>

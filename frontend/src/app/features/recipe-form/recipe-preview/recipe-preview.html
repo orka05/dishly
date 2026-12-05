@@ -1,0 +1,52 @@
+@let card = recipe();
+<h2 id="preview-title" class="heading">Preview</h2>
+<article class="card" aria-labelledby="preview-title">
+  <div class="card__photo">
+    @if (card.cover; as cover) {
+      <app-file-preview class="card__image" [file]="cover" />
+    } @else {
+      <span class="card__placeholder">Cover photo</span>
+    }
+  </div>
+  <div class="card__body">
+    <h3 class="card__title">{{ card.title }}</h3>
+    @if (card.tags.length) {
+      <ul class="tags" aria-label="Categories">
+        @for (tag of card.tags; track tag) {
+          <li>{{ tag }}</li>
+        }
+      </ul>
+    }
+    <p class="facts">
+      <span>{{ card.totalMinutes ?? '–' }} min</span>
+      <span>{{ card.servings ?? '–' }} {{ card.servings === 1 ? 'serving' : 'servings' }}</span>
+    </p>
+    @if (card.allergens.length) {
+      <p class="allergens">
+        Contains
+        @for (allergen of card.allergens; track allergen) {
+          <span class="allergen">{{ allergen }}</span>
+        }
+      </p>
+    }
+  </div>
+</article>
+
+<dl class="summary">
+  <div>
+    <dt>Ingredients</dt>
+    <dd>{{ card.ingredientCount }}</dd>
+  </div>
+  <div>
+    <dt>Steps</dt>
+    <dd>{{ card.stepCount }}</dd>
+  </div>
+  <div>
+    <dt>Photos</dt>
+    <dd>{{ card.photoCount }}</dd>
+  </div>
+  <div>
+    <dt>Origin</dt>
+    <dd>{{ card.origin || '–' }}</dd>
+  </div>
+</dl>

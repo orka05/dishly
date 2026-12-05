@@ -2,7 +2,7 @@ import { Location } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, input, linkedSignal, signal, viewChild } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Observable, switchMap } from 'rxjs';
 
 import { ProfileChanges, UserProfile } from '../../core/models/profile.models';
@@ -22,7 +22,7 @@ type ProfileTab = 'recipes' | 'favorites';
 /** `/profile` shows the logged-in user's own profile; `/profile/:username` shows anyone's profile. */
 @Component({
   selector: 'app-profile-page',
-  imports: [SiteNavigation, ProfileHeader, MealCard, ProfileEditDialog, ConfirmDialog],
+  imports: [SiteNavigation, ProfileHeader, MealCard, ProfileEditDialog, ConfirmDialog, RouterLink],
   templateUrl: './profile-page.html',
   styleUrl: './profile-page.css',
 })
