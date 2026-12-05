@@ -23,6 +23,13 @@ export const routes: Routes = [
     loadComponent: () => import('./features/home-page/home-page').then((module) => module.HomePage),
   },
   {
+    path: 'recipes/new',
+    loadComponent: () =>
+      import('./features/recipe-form/recipe-form-page').then((module) => module.RecipeFormPage),
+    canActivate: [userGuard],
+    title: 'New recipe | Dishly',
+  },
+  {
     path: 'recipes/:id',
     loadComponent: () =>
       import('./features/recipe-page/recipe-page').then((module) => module.RecipePage),

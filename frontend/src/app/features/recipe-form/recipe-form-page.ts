@@ -1,0 +1,166 @@
+import { Component, computed, inject, signal } from '@angular/core';
+import { rxResource, toSignal } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
+import { map } from 'rxjs';
+
+import { SiteNavigation } from '../../layout/site-navigation/site-navigation';
+import { createRecipeForm } from './recipe-form';
+import { RecipeFormApi } from './recipe-form-api';
+import { CatalogOption } from './recipe-form.models';
+import { RecipePreview, RecipePreviewData } from './recipe-preview/recipe-preview';
+import { BasicsStep } from './steps/basics-step/basics-step';
+import { IngredientsStep } from './steps/ingredients-step/ingredients-step';
+import { MediaStep } from './steps/media-step/media-step';
+import { PreparationStep } from './steps/preparation-step/preparation-step';
+
+const STEPS = [
+  {
+    key: 'basics',
+    label: 'Basics',
+    title: 'Basic information',
+    description: 'Name your recipe and choose how it should be categorized.',
+  },
+  {
+    key: 'ingredients',
+    label: 'Ingredients',
+    title: 'Ingredients',
+    description: 'Pick ingredients from the Dishly database and set their amounts.',
+  },
+  {
+    key: 'steps',
+    label: 'Preparation',
+    title: 'Preparation steps',
+    description: 'Describe each step in the order it should be done.',
+  },
+  {
+    key: 'media',
+    label: 'Media & story',
+    title: 'Photos, video and story',
+    description: 'Add a cover photo and tell others where the recipe comes from.',
+  },
+] as const;
+
+type StepState = 'complete' | 'invalid' | 'pending';
+
+function optionName(options: CatalogOption[], code: string): string | undefined {
+  return options.find((option) => option.code === code)?.name;
+}
+
+/** `/recipes/new`: a multi-step form for publishing a new recipe. */
+@Component({
+  selector: 'app-recipe-form-page',
+  imports: [
+    SiteNavigation,
+    RouterLink,
+    RecipePreview,
+    BasicsStep,
+    IngredientsStep,
+    PreparationStep,
+    MediaStep,
+  ],
+  templateUrl: './recipe-form-page.html',
+  styleUrl: './recipe-form-page.css',
+})
+export class RecipeFormPage {
+  private readonly api = inject(RecipeFormApi);
+
+  protected readonly options = rxResource({ stream: () => this.api.getOptions() });
+  protected readonly form = createRecipeForm();
+  protected readonly steps = STEPS;
+  protected readonly current = signal(0);
+  protected readonly published = signal(false);
+  /** Steps the user already left or tried to complete; their errors are shown in the stepper. */
+  private readonly checkedSteps = signal<ReadonlySet<number>>(new Set());
+
+  // Reactive forms don't expose signals, so their state is mirrored into one for the stepper and preview.
+  private readonly state = toSignal(this.form.events.pipe(map(() => this.snapshot())), {
+    initialValue: this.snapshot(),
+  });
+
+  protected readonly stepStates = computed(() => {
+    const checked = this.checkedSteps();
+    return this.state().validSteps.map((valid, index): StepState => {
+      if (valid) {
+        return 'complete';
+      }
+      return checked.has(index) ? 'invalid' : 'pending';
+    });
+  });
+
+  protected readonly allergens = computed(() => {
+    if (!this.options.hasValue()) {
+      return [];
+    }
+    const allergensById = new Map(
+      this.options.value().ingredients.map(({ id, allergens }) => [id, allergens]),
+    );
+    const names = this.state().value.ingredients.flatMap(
+      ({ ingredientId }) => allergensById.get(ingredientId) ?? [],
+    );
+    return [...new Set(names)].sort();
+  });
+
+  protected readonly preview = computed((): RecipePreviewData => {
+    const { basics, ingredients, steps, media } = this.state().value;
+    const options = this.options.hasValue() ? this.options.value() : null;
+    const tags = options
+      ? [
+          optionName(options.mealTypes, basics.mealType),
+          optionName(options.dishTypes, basics.dishType),
+          optionName(options.dietTypes, basics.dietType),
+        ].filter((tag) => tag !== undefined)
+      : [];
+    return {
+      title: basics.title.trim() || 'Untitled recipe',
+      cover: media.cover,
+      tags,
+      totalMinutes: basics.totalMinutes,
+      servings: basics.servings,
+      allergens: this.allergens(),
+      ingredientCount: ingredients.length,
+      stepCount: steps.length,
+      photoCount: (media.cover ? 1 : 0) + media.gallery.length,
+      origin: [media.city, media.region, media.country]
+        .map((part) => part.trim())
+        .filter(Boolean)
+        .join(', '),
+    };
+  });
+
+  protected goTo(index: number): void {
+    this.check([this.current()]);
+    this.published.set(false);
+    this.current.set(index);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  protected next(): void {
+    if (this.check([this.current()])) {
+      this.goTo(this.current() + 1);
+    }
+  }
+
+  protected publish(): void {
+    if (!this.check(STEPS.map((_, index) => index))) {
+      this.goTo(STEPS.findIndex(({ key }) => this.form.controls[key].invalid));
+      return;
+    }
+    // TODO: Send the recipe to the backend once the endpoint exists.
+    this.published.set(true);
+  }
+
+  /** Shows the errors of the given steps and returns whether they are all valid. */
+  private check(indexes: number[]): boolean {
+    this.checkedSteps.update((checked) => new Set([...checked, ...indexes]));
+    const controls = indexes.map((index) => this.form.controls[STEPS[index].key]);
+    controls.forEach((control) => control.markAllAsTouched());
+    return controls.every((control) => control.valid);
+  }
+
+  private snapshot() {
+    return {
+      value: this.form.getRawValue(),
+      validSteps: STEPS.map(({ key }) => this.form.controls[key].valid),
+    };
+  }
+}

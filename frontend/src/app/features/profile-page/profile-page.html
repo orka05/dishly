@@ -46,11 +46,10 @@
       <ul class="meals">
         @if (isOwnProfile() && activeTab() === 'recipes') {
           <li class="new-recipe">
-            <!-- TODO: Open the recipe form once it exists. -->
-            <button type="button" class="new-recipe__button">
+            <a class="new-recipe__button" routerLink="/recipes/new">
               <span class="new-recipe__plus" aria-hidden="true"></span>
               New recipe
-            </button>
+            </a>
           </li>
         }
 

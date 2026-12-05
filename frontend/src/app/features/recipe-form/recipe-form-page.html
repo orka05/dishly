@@ -1,0 +1,110 @@
+<app-site-navigation [showMobileNavigation]="false" />
+
+<main class="page">
+  <a class="back" routerLink="/profile">
+    <span class="back__icon" aria-hidden="true"></span>
+    Back to profile
+  </a>
+
+  <header class="page-header">
+    <h1>New recipe</h1>
+    <p>Share a dish with the Dishly community. Fill in the four steps and publish it.</p>
+  </header>
+
+  <ol class="stepper" aria-label="Recipe form steps">
+    @for (step of steps; track step.key; let index = $index) {
+      @let state = stepStates()[index];
+      @let isCurrent = index === current();
+      <li>
+        <button
+          type="button"
+          class="stepper__item"
+          [class.stepper__item--current]="isCurrent"
+          [class.stepper__item--complete]="state === 'complete'"
+          [class.stepper__item--invalid]="state === 'invalid'"
+          [attr.aria-current]="isCurrent ? 'step' : null"
+          (click)="goTo(index)"
+        >
+          <span class="stepper__marker" aria-hidden="true">
+            @if (state === 'invalid') {
+              !
+            } @else if (state === 'complete' && !isCurrent) {
+              ✓
+            } @else {
+              {{ index + 1 }}
+            }
+          </span>
+          <span class="stepper__label">{{ step.label }}</span>
+          @if (state === 'invalid') {
+            <span class="visually-hidden">(needs attention)</span>
+          }
+        </button>
+      </li>
+    }
+  </ol>
+
+  @if (options.hasValue()) {
+    @let data = options.value();
+    @let step = steps[current()];
+    <div class="layout">
+      <section class="card" aria-labelledby="step-title">
+        <header class="card__header">
+          <p class="card__eyebrow">Step {{ current() + 1 }} of {{ steps.length }}</p>
+          <h2 id="step-title">{{ step.title }}</h2>
+          <p>{{ step.description }}</p>
+        </header>
+
+        @switch (step.key) {
+          @case ('basics') {
+            <app-basics-step [group]="form.controls.basics" [options]="data" />
+          }
+          @case ('ingredients') {
+            <app-ingredients-step
+              [rows]="form.controls.ingredients"
+              [options]="data"
+              [allergens]="allergens()"
+            />
+          }
+          @case ('steps') {
+            <app-preparation-step
+              [steps]="form.controls.steps"
+              [preparationTypes]="data.preparationTypes"
+            />
+          }
+          @case ('media') {
+            <app-media-step [group]="form.controls.media" />
+          }
+        }
+
+        @if (published()) {
+          <p class="notice" role="status">
+            Everything looks good! Publishing will work once the backend is connected.
+          </p>
+        }
+
+        <footer class="card__actions">
+          @if (current() > 0) {
+            <button type="button" class="btn btn-outline" (click)="goTo(current() - 1)">
+              Back
+            </button>
+          } @else {
+            <a class="btn btn-outline" routerLink="/profile">Cancel</a>
+          }
+          @if (current() < steps.length - 1) {
+            <button type="button" class="btn btn-primary" (click)="next()">
+              Next: {{ steps[current() + 1].label }}
+            </button>
+          } @else {
+            <button type="button" class="btn btn-primary" (click)="publish()">Publish recipe</button>
+          }
+        </footer>
+      </section>
+
+      <app-recipe-preview class="preview" [recipe]="preview()" />
+    </div>
+  } @else if (options.isLoading()) {
+    <p class="status" role="status">Loading the recipe form...</p>
+  } @else {
+    <p class="status status--error" role="alert">The recipe form could not be loaded.</p>
+  }
+</main>
