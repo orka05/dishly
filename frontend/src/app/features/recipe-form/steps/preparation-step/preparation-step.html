@@ -1,0 +1,133 @@
+<ol class="steps">
+  @for (step of steps().controls; track step; let index = $index, first = $first, last = $last) {
+    @let controls = step.controls;
+    <li class="step" [formGroup]="step">
+      <div class="step__header">
+        <span class="step__number" aria-hidden="true">{{ index + 1 }}</span>
+        <h3 class="step__title">Step {{ index + 1 }}</h3>
+        <div class="step__tools">
+          <button
+            type="button"
+            class="icon-button"
+            [disabled]="first"
+            [attr.aria-label]="'Move step ' + (index + 1) + ' up'"
+            (click)="move(index, -1)"
+          >
+            ↑
+          </button>
+          <button
+            type="button"
+            class="icon-button"
+            [disabled]="last"
+            [attr.aria-label]="'Move step ' + (index + 1) + ' down'"
+            (click)="move(index, 1)"
+          >
+            ↓
+          </button>
+          <button
+            type="button"
+            class="icon-button icon-button--danger"
+            [disabled]="steps().length === 1"
+            [attr.aria-label]="'Remove step ' + (index + 1)"
+            (click)="remove(index)"
+          >
+            ×
+          </button>
+        </div>
+      </div>
+
+      <label class="field">
+        <span class="field__label">Title <span class="field__optional">(optional)</span></span>
+        <input
+          class="field__input"
+          formControlName="title"
+          placeholder="e.g. Prepare the dough"
+          [attr.maxlength]="textMaxLength"
+        />
+        @if (error(controls.title); as message) {
+          <p class="field__error">{{ message }}</p>
+        }
+      </label>
+
+      <label class="field">
+        <span class="field__label">Instructions</span>
+        <textarea
+          class="field__input field__textarea"
+          formControlName="instructions"
+          rows="3"
+          [attr.maxlength]="instructionsMaxLength"
+          placeholder="Mix the flour, eggs and milk until smooth."
+        ></textarea>
+        @if (error(controls.instructions); as message) {
+          <p class="field__error">{{ message }}</p>
+        }
+      </label>
+
+      <div class="field-grid">
+        <label class="field">
+          <span class="field__label">Preparation type</span>
+          <select class="field__input" formControlName="preparationType">
+            <option value="" disabled>Choose</option>
+            @for (type of preparationTypes(); track type.code) {
+              <option [value]="type.code">{{ type.name }}</option>
+            }
+          </select>
+          @if (error(controls.preparationType); as message) {
+            <p class="field__error">{{ message }}</p>
+          }
+        </label>
+
+        <label class="field">
+          <span class="field__label">
+            Duration (minutes)
+            @if (isDurationOptional(step)) {
+              <span class="field__optional">(optional)</span>
+            }
+          </span>
+          <input
+            class="field__input"
+            [class.field__input--invalid]="durationError(step)"
+            type="number"
+            formControlName="durationMinutes"
+            min="1"
+            [max]="maxMinutes"
+            placeholder="e.g. 20"
+          />
+          @if (durationError(step); as message) {
+            <p class="field__error">{{ message }}</p>
+          }
+        </label>
+      </div>
+
+      <div class="field">
+        <span class="field__label">Photos <span class="field__optional">(optional)</span></span>
+        <div class="photos">
+          @for (photo of controls.photos.value; track photo; let photoIndex = $index) {
+            <div class="photo">
+              <app-file-preview class="photo__image" [file]="photo" />
+              <button
+                type="button"
+                class="photo__remove"
+                [attr.aria-label]="'Remove photo ' + (photoIndex + 1)"
+                (click)="removePhoto(step, photoIndex)"
+              >
+                ×
+              </button>
+            </div>
+          }
+          <app-file-drop-zone
+            class="photos__add"
+            [accept]="imageTypes"
+            [maxBytes]="maxImageBytes"
+            [multiple]="true"
+            [compact]="true"
+            label="Add photos"
+            (filesSelected)="addPhotos(step, $event)"
+          />
+        </div>
+      </div>
+    </li>
+  }
+</ol>
+
+<button type="button" class="add-button" (click)="add()">+ Add step</button>

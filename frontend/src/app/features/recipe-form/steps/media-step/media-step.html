@@ -1,0 +1,150 @@
+@let controls = group().controls;
+<div [formGroup]="group()">
+  <h3 class="section-title">Cover photo</h3>
+  <p class="section-hint">Shown on recipe cards and at the top of the recipe page.</p>
+  @if (controls.cover.value; as cover) {
+    <div class="cover">
+      <app-file-preview class="cover__image" [file]="cover" />
+      <div class="cover__actions">
+        <app-file-drop-zone
+          [accept]="imageTypes"
+          [maxBytes]="maxImageBytes"
+          [compact]="true"
+          label="Replace photo"
+          (filesSelected)="setCover($event)"
+        />
+        <button type="button" class="link-button" (click)="removeCover()">Remove</button>
+      </div>
+    </div>
+  } @else {
+    <app-file-drop-zone
+      class="cover-drop"
+      [invalid]="!!error(controls.cover)"
+      [accept]="imageTypes"
+      [maxBytes]="maxImageBytes"
+      label="Drag a photo here or click to choose one"
+      hint="JPG, PNG or WebP, up to 5 MB"
+      (filesSelected)="setCover($event)"
+    />
+    @if (error(controls.cover)) {
+      <p class="field__error">Add a cover photo for your recipe.</p>
+    }
+  }
+
+  <h3 class="section-title">More photos <span class="field__optional">(optional)</span></h3>
+  <div class="gallery">
+    @for (photo of controls.gallery.value; track photo; let index = $index) {
+      <div class="gallery__item">
+        <app-file-preview class="gallery__image" [file]="photo" />
+        <button
+          type="button"
+          class="gallery__remove"
+          [attr.aria-label]="'Remove photo ' + (index + 1)"
+          (click)="removeFromGallery(index)"
+        >
+          ×
+        </button>
+      </div>
+    }
+    <app-file-drop-zone
+      class="gallery__add"
+      [accept]="imageTypes"
+      [maxBytes]="maxImageBytes"
+      [multiple]="true"
+      [compact]="true"
+      label="Add photos"
+      (filesSelected)="addToGallery($event)"
+    />
+  </div>
+
+  <h3 class="section-title">Video <span class="field__optional">(optional)</span></h3>
+  <div class="segmented" role="radiogroup" aria-label="Video source">
+    <label>
+      <input type="radio" formControlName="videoSource" value="file" />
+      <span>Upload a file</span>
+    </label>
+    <label>
+      <input type="radio" formControlName="videoSource" value="link" />
+      <span>Paste a link</span>
+    </label>
+  </div>
+
+  @if (controls.videoSource.value === 'file') {
+    @if (controls.videoFile.value; as video) {
+      <div class="video">
+        <app-file-preview class="video__player" [file]="video" [showControls]="true" />
+        <button type="button" class="link-button" (click)="controls.videoFile.setValue(null)">
+          Remove video
+        </button>
+      </div>
+    } @else {
+      <app-file-drop-zone
+        [accept]="videoTypes"
+        [maxBytes]="maxVideoBytes"
+        label="Drag a video here or click to choose one"
+        hint="MP4, WebM or MOV, up to 100 MB"
+        (filesSelected)="controls.videoFile.setValue($event[0])"
+      />
+    }
+  } @else {
+    <label class="field">
+      <span class="visually-hidden">Video link</span>
+      <input
+        class="field__input"
+        type="url"
+        formControlName="videoUrl"
+        placeholder="https://www.youtube.com/watch?v=..."
+      />
+      @if (error(controls.videoUrl); as message) {
+        <p class="field__error">{{ message }}</p>
+      }
+    </label>
+  }
+
+  <h3 class="section-title">Origin <span class="field__optional">(optional)</span></h3>
+  <p class="section-hint">Where the recipe comes from. It is used to show the recipe on the map.</p>
+  <div class="field-grid" style="--columns: 3">
+    <label class="field">
+      <span class="field__label">Country</span>
+      <input
+        class="field__input"
+        formControlName="country"
+        placeholder="e.g. Serbia"
+        [attr.maxlength]="textMaxLength"
+      />
+    </label>
+    <label class="field">
+      <span class="field__label">Region</span>
+      <input
+        class="field__input"
+        formControlName="region"
+        placeholder="e.g. Vojvodina"
+        [attr.maxlength]="textMaxLength"
+      />
+    </label>
+    <label class="field">
+      <span class="field__label">City</span>
+      <input
+        class="field__input"
+        formControlName="city"
+        placeholder="e.g. Novi Sad"
+        [attr.maxlength]="textMaxLength"
+      />
+    </label>
+  </div>
+
+  <h3 class="section-title">Story <span class="field__optional">(optional)</span></h3>
+  <label class="field story">
+    <span class="visually-hidden">Story about the recipe</span>
+    <textarea
+      class="field__input field__textarea"
+      formControlName="story"
+      rows="5"
+      [attr.maxlength]="storyMaxLength"
+      placeholder="How did this recipe come about? Who taught it to you? Is it a family recipe?"
+    ></textarea>
+    <span class="field__hint field__counter"
+      >{{ controls.story.value.length }}/{{ storyMaxLength }}</span
+    >
+  </label>
+</div>
