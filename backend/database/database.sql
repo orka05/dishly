@@ -70,6 +70,10 @@ CREATE TABLE ingredient_category_suggestions (
 CREATE TABLE user_ingredients (
     user_id bigint NOT NULL REFERENCES app_users ON DELETE CASCADE,
     ingredient_id bigint NOT NULL REFERENCES ingredients ON DELETE CASCADE,
+    brand text CHECK (btrim(brand) <> ''),
+    quantity numeric(12,3) CHECK (quantity > 0),
+    unit_code text REFERENCES measurement_units,
+    expires_on date,
     PRIMARY KEY (user_id, ingredient_id)
 );
 
