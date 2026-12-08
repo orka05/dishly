@@ -25,7 +25,7 @@ export interface CategorySuggestion {
   name: string;
   ingredient: string;
   author: string | null;
-  explanation: string;
+  explanation: string | null;
   status: SuggestionStatus;
   createdAt: string;
   approvedName: string | null;

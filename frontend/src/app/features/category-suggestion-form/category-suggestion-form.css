@@ -1,0 +1,106 @@
+.dialog {
+  width: min(520px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: clamp(16px, 5vw, 28px);
+  border: 1px solid #e6ddd4;
+  border-radius: 20px;
+  background: #fffdfa;
+  color: #181614;
+  box-shadow: 0 24px 64px rgb(24 22 20 / 24%);
+}
+
+.dialog::backdrop {
+  background: rgb(24 22 20 / 48%);
+}
+
+.dialog__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #e6ddd4;
+}
+
+.dialog__header h2 {
+  margin: 0;
+  font-size: clamp(20px, 5vw, 26px);
+  line-height: 1.2;
+}
+
+.dialog__header .icon-button {
+  font-size: 24px;
+  line-height: 1;
+}
+
+fieldset {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+
+.dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.dialog__actions .btn {
+  min-height: 42px;
+}
+
+.dialog__success,
+.dialog__error {
+  margin: 16px 0 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+}
+
+.dialog__success {
+  background: #eaf5eb;
+  color: #245a34;
+}
+
+.dialog__error {
+  background: #fff0eb;
+  color: #932e21;
+}
+
+.ingredient-picker {
+  position: relative;
+}
+
+.ingredient-options {
+  position: absolute;
+  z-index: 1;
+  inset: calc(100% + 4px) 0 auto;
+  max-height: 240px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: #fff;
+  border: 1px solid #e6ddd4;
+  border-radius: 12px;
+  box-shadow: 0 8px 20px #0002;
+}
+
+.ingredient-options li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.ingredient-options li:hover,
+.ingredient-options li[aria-selected='true'] {
+  background: #fff2e6;
+}

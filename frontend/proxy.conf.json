@@ -9,6 +9,9 @@
   "/api/users": {
     "target": "http://localhost:8080"
   },
+  "^/api/users/me/category-suggestions(?:[/?]|$)": {
+    "target": "http://localhost:8080"
+  },
   "/api/locations": {
     "target": "http://localhost:8080"
   },

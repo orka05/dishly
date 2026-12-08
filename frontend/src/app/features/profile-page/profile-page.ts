@@ -14,6 +14,7 @@ import { ProfileApi } from '../../core/services/profile-api';
 import { SiteNavigation } from '../../layout/site-navigation/site-navigation';
 import { ConfirmDialog } from '../../shared/components/confirm-dialog/confirm-dialog';
 import { MealCard } from '../../shared/components/meal-card/meal-card';
+import { CategorySuggestionForm } from '../category-suggestion-form/category-suggestion-form';
 import { ProfileEditDialog } from './profile-edit-dialog/profile-edit-dialog';
 import { ProfileHeader } from './profile-header/profile-header';
 
@@ -22,7 +23,15 @@ type ProfileTab = 'recipes' | 'favorites';
 /** `/profile` shows the logged-in user's own profile; `/profile/:username` shows anyone's profile. */
 @Component({
   selector: 'app-profile-page',
-  imports: [SiteNavigation, ProfileHeader, MealCard, ProfileEditDialog, ConfirmDialog, RouterLink],
+  imports: [
+    SiteNavigation,
+    ProfileHeader,
+    MealCard,
+    ProfileEditDialog,
+    ConfirmDialog,
+    RouterLink,
+    CategorySuggestionForm,
+  ],
   templateUrl: './profile-page.html',
   styleUrl: './profile-page.css',
 })
@@ -35,6 +44,9 @@ export class ProfilePage {
   private readonly location = inject(Location);
   private readonly api = inject(ProfileApi);
   protected readonly favorites = inject(FavoriteRecipes);
+  protected readonly canSuggestCategory = computed(
+    () => this.isOwnProfile() && this.session.user()?.role === 'USER',
+  );
 
   protected readonly isOwnProfile = computed(() => {
     const current = this.session.user()?.username;

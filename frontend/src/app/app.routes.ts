@@ -36,6 +36,10 @@ export const routes: Routes = [
     resolve: { recipe: resolveRecipe },
   },
   {
+    path: 'category-suggestions/new',
+    redirectTo: 'profile',
+  },
+  {
     path: 'profile',
     loadComponent: () =>
       import('./features/profile-page/profile-page').then((module) => module.ProfilePage),

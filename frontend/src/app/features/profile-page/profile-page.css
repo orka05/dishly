@@ -18,6 +18,10 @@
 
 /* ---------- Tabs (same style as the home page) ---------- */
 
+.profile-actions {
+  margin: 16px 0;
+}
+
 .profile-tabs {
   display: flex;
   gap: 16px;

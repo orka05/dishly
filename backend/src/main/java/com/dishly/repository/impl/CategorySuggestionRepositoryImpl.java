@@ -19,6 +19,25 @@ public class CategorySuggestionRepositoryImpl implements CategorySuggestionRepos
 	}
 
 	@Override
+	public List<IngredientOption> ingredients() {
+		return jdbc.sql("""
+				SELECT i.id, i.name, i.brand, c.name AS category
+				FROM ingredients i
+				JOIN ingredient_categories c ON c.code = i.category_code
+				ORDER BY lower(i.name), i.brand, i.id
+				""").query(IngredientOption.class).list();
+	}
+
+	@Override
+	public boolean submit(long userId, long ingredientId, String name, String explanation) {
+		return jdbc.sql("""
+				INSERT INTO ingredient_category_suggestions (ingredient_id, suggested_by, name, explanation)
+				SELECT id, :userId, :name, :explanation FROM ingredients WHERE id = :ingredientId
+				""").param("userId", userId).param("ingredientId", ingredientId).param("name", name)
+				.param("explanation", explanation, Types.VARCHAR).update() == 1;
+	}
+
+	@Override
 	public List<CategorySuggestion> list() {
 		return jdbc.sql("""
 				SELECT s.id, s.name, i.name AS ingredient, u.username AS author,
