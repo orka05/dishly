@@ -1,0 +1,129 @@
+<main class="inventory">
+  <h1>My Ingredients</h1>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+  <p class="status" role="status">{{ status() }}</p>
+
+  <div class="inventory-layout">
+    <section class="panel" aria-labelledby="inventory-title">
+      <h2 id="inventory-title">Available ingredients</h2>
+      <label class="field">
+        <span class="field__label">Filter your ingredients</span>
+        <input #listSearch class="field__input" type="search" [value]="listQuery()"
+          (input)="listQuery.set(listSearch.value)" />
+      </label>
+
+      @if (inventory.error()) {
+        <p role="alert">Could not load your ingredients.</p>
+        <button type="button" (click)="inventory.reload()">Retry</button>
+      } @else if (!inventory.hasValue()) {
+        <p role="status">Loading your ingredients…</p>
+      } @else if (!inventory.value().length) {
+        <p>Your list is empty. Add an ingredient from the catalog.</p>
+      } @else {
+        <ul class="inventory-list">
+          @for (entry of visibleEntries(); track entry.ingredientId) {
+            <li>
+              <div>
+                <strong>{{ entry.name }}</strong>
+                @if (entry.brand || entry.catalogBrand) {
+                  <span class="details">{{ entry.brand || entry.catalogBrand }}</span>
+                }
+                @if (entry.quantity !== null || entry.unitCode) {
+                  <span class="details">{{ entry.quantity }} {{ entry.unitCode ? formatUnit(entry.unitCode) : '' }}</span>
+                }
+                @if (entry.expiresOn) {
+                  <span class="details">Expires <time [attr.datetime]="entry.expiresOn">{{ entry.expiresOn }}</time></span>
+                }
+              </div>
+              <div class="actions">
+                @if (removing()?.ingredientId === entry.ingredientId) {
+                  <button type="button" (click)="remove(entry)" [disabled]="busy()"
+                    [attr.aria-label]="'Confirm removal of ' + entry.name">Confirm removal</button>
+                  <button type="button" (click)="requestRemoval(null)" [disabled]="busy()">Cancel</button>
+                } @else {
+                  <button type="button" (click)="startEdit(entry)" [disabled]="busy()"
+                    [attr.aria-label]="'Edit ' + entry.name">Edit</button>
+                  <button type="button" (click)="requestRemoval(entry)" [disabled]="busy()"
+                    [attr.aria-label]="'Remove ' + entry.name">Remove</button>
+                }
+              </div>
+            </li>
+          } @empty {
+            <li>No ingredients match your search.</li>
+          }
+        </ul>
+      }
+    </section>
+
+    <section class="panel" aria-labelledby="ingredient-form-title">
+      <h2 id="ingredient-form-title">{{ editing() ? 'Edit ingredient' : 'Add ingredient' }}</h2>
+      @if (options.error()) {
+        <p role="alert">Could not load the ingredient catalog or measurement units.</p>
+        <button type="button" (click)="options.reload()">Retry</button>
+      } @else if (!options.hasValue()) {
+        <p role="status">Loading ingredient options…</p>
+      } @else {
+        <form [formGroup]="form" (ngSubmit)="save()">
+          <fieldset [disabled]="busy()">
+            <label class="field">
+              <span class="field__label">Search the catalog</span>
+              <input #catalogSearch type="search" class="field__input" [value]="catalogQuery()"
+                (input)="catalogQuery.set(catalogSearch.value)" />
+            </label>
+            <label class="field">
+              <span class="field__label">Ingredient</span>
+              <select class="field__input" formControlName="ingredientId" required>
+                <option [ngValue]="null" disabled>Choose an ingredient</option>
+                @for (option of catalogMatches(); track option.id) {
+                  <option [ngValue]="option.id">{{ option.name }}{{ option.brand ? ' (' + option.brand + ')' : '' }}</option>
+                }
+              </select>
+              @if (!catalogMatches().length) {
+                <span class="field__hint">No catalog ingredients match your search.</span>
+              }
+              @if (form.controls.ingredientId.touched && form.controls.ingredientId.invalid) {
+                <span class="field__error">Choose an ingredient from the catalog.</span>
+              }
+            </label>
+            <label class="field">
+              <span class="field__label">Brand <span class="field__optional">(optional)</span></span>
+              <input class="field__input" formControlName="brand" maxlength="120" />
+            </label>
+            <div class="field-grid">
+              <label class="field">
+                <span class="field__label">Quantity <span class="field__optional">(optional)</span></span>
+                <input class="field__input" type="number" min="0.001" max="999999999.999"
+                  step="0.001" formControlName="quantity" />
+                @if (form.controls.quantity.touched && form.controls.quantity.invalid) {
+                  <span class="field__error">Enter a positive quantity with up to three decimal places and nine digits before the decimal.</span>
+                }
+              </label>
+              <label class="field">
+                <span class="field__label">Unit <span class="field__optional">(optional)</span></span>
+                <select class="field__input" formControlName="unitCode">
+                  <option value="">No unit</option>
+                  @for (unit of options.value().units; track unit.code) {
+                    <option [value]="unit.code">{{ unit.name }}</option>
+                  }
+                </select>
+              </label>
+            </div>
+            <label class="field">
+              <span class="field__label">Expiration date <span class="field__optional">(optional)</span></span>
+              <input class="field__input" type="date" formControlName="expiresOn" />
+            </label>
+            <div class="actions form-actions">
+              <button class="primary" type="submit">{{ editing() ? 'Save changes' : 'Add ingredient' }}</button>
+              @if (editing()) {
+                <button type="button" (click)="resetForm()">Cancel edit</button>
+              }
+            </div>
+          </fieldset>
+        </form>
+      }
+    </section>
+  </div>
+</main>

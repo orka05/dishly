@@ -20,6 +20,7 @@ import org.springframework.web.server.ResponseStatusException;
 import com.dishly.dto.UserIngredient;
 import com.dishly.dto.UserIngredient.Input;
 import com.dishly.repository.UserIngredientRepository;
+import com.dishly.repository.UserIngredientRepository.MeasurementUnit;
 
 import jakarta.validation.Valid;
 
@@ -36,6 +37,11 @@ public class UserIngredientController {
     public List<UserIngredient> list(@AuthenticationPrincipal Jwt jwt,
             @RequestParam(defaultValue = "") String name) {
         return repository.findAll(userId(jwt), name.strip());
+    }
+
+    @GetMapping("/units")
+    public List<MeasurementUnit> units() {
+        return repository.findUnits();
     }
 
     @PostMapping

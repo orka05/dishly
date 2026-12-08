@@ -49,6 +49,13 @@ public class UserIngredientRepository {
                 "SELECT EXISTS (SELECT 1 FROM measurement_units WHERE code = ?)", Boolean.class, unitCode));
     }
 
+    public List<MeasurementUnit> findUnits() {
+        return jdbc.query("SELECT code, name FROM measurement_units ORDER BY name, code",
+                (row, index) -> new MeasurementUnit(row.getString("code"), row.getString("name")));
+    }
+
+    public record MeasurementUnit(String code, String name) {}
+
     public UserIngredient insert(long userId, Input input) {
         return jdbc.queryForObject("""
                 WITH changed AS (

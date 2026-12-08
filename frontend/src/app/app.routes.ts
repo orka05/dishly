@@ -36,6 +36,13 @@ export const routes: Routes = [
     resolve: { recipe: resolveRecipe },
   },
   {
+    path: 'my-ingredients',
+    loadComponent: () =>
+      import('./features/user-ingredients/user-ingredients').then((module) => module.UserIngredients),
+    canActivate: [userGuard],
+    title: 'My Ingredients | Dishly',
+  },
+  {
     path: 'category-suggestions/new',
     redirectTo: 'profile',
   },
