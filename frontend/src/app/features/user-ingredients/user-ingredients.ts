@@ -1,8 +1,10 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
-import { rxResource, toSignal } from '@angular/core/rxjs-interop';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { firstValueFrom, forkJoin } from 'rxjs';
+import { AuthSession } from '../../core/services/auth-session';
+import { SiteNavigation } from '../../layout/site-navigation/site-navigation';
 
 interface IngredientInput {
   ingredientId: number;
@@ -21,6 +23,7 @@ interface CatalogIngredient {
   id: number;
   name: string;
   brand: string | null;
+  category: string;
 }
 
 interface MeasurementUnit {
@@ -30,18 +33,22 @@ interface MeasurementUnit {
 
 @Component({
   selector: 'app-user-ingredients',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, SiteNavigation],
   templateUrl: './user-ingredients.html',
   styleUrls: ['../recipe-form/recipe-form-fields.css', './user-ingredients.css'],
 })
 export class UserIngredients {
   private readonly http = inject(HttpClient);
+  private readonly session = inject(AuthSession);
   private readonly url = '/api/users/me/ingredients';
+  protected readonly canViewInventory = computed(() => this.session.user()?.role === 'USER');
 
   protected readonly inventory = rxResource({
+    params: () => this.canViewInventory() ? this.session.user()?.id : undefined,
     stream: () => this.http.get<UserIngredient[]>(this.url),
   });
   protected readonly options = rxResource({
+    params: () => this.canViewInventory() ? this.session.user()?.id : undefined,
     stream: () => forkJoin({
       ingredients: this.http.get<CatalogIngredient[]>('/api/users/me/category-suggestions/ingredients'),
       units: this.http.get<MeasurementUnit[]>(this.url + '/units'),
@@ -50,6 +57,8 @@ export class UserIngredients {
 
   protected readonly listQuery = signal('');
   protected readonly catalogQuery = signal('');
+  protected readonly catalogOpen = signal(false);
+  protected readonly activeCatalogIndex = signal(0);
   protected readonly editing = signal<UserIngredient | null>(null);
   protected readonly removing = signal<UserIngredient | null>(null);
   protected readonly busy = signal(false);
@@ -67,9 +76,6 @@ export class UserIngredients {
     unitCode: new FormControl('', { nonNullable: true }),
     expiresOn: new FormControl('', { nonNullable: true }),
   });
-  private readonly selectedIngredientId = toSignal(this.form.controls.ingredientId.valueChanges, {
-    initialValue: null,
-  });
 
   protected readonly visibleEntries = computed(() => {
     const query = this.listQuery().trim().toLowerCase();
@@ -79,10 +85,38 @@ export class UserIngredients {
 
   protected readonly catalogMatches = computed(() => {
     const query = this.catalogQuery().trim().toLowerCase();
-    const selectedId = this.selectedIngredientId();
+    if (!query || !this.catalogOpen()) return [];
     return (this.options.hasValue() ? this.options.value().ingredients : [])
-      .filter(({ id, name }) => id === selectedId || name.toLowerCase().includes(query));
+      .filter(({ name, brand }) => `${name} ${brand ?? ''}`.toLowerCase().includes(query))
+      .slice(0, 8);
   });
+
+  protected searchCatalog(query: string): void {
+    this.catalogQuery.set(query);
+    this.form.controls.ingredientId.setValue(null);
+    this.activeCatalogIndex.set(0);
+    this.catalogOpen.set(true);
+  }
+
+  protected chooseIngredient(ingredient: CatalogIngredient): void {
+    this.form.controls.ingredientId.setValue(ingredient.id);
+    this.catalogQuery.set(ingredient.name + (ingredient.brand ? ` (${ingredient.brand})` : ''));
+    this.catalogOpen.set(false);
+  }
+
+  protected onCatalogKeydown(event: KeyboardEvent): void {
+    const matches = this.catalogMatches();
+    if (event.key === 'Escape') {
+      this.catalogOpen.set(false);
+    } else if (matches.length && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+      event.preventDefault();
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      this.activeCatalogIndex.update((index) => (index + step + matches.length) % matches.length);
+    } else if (matches.length && event.key === 'Enter') {
+      event.preventDefault();
+      this.chooseIngredient(matches[this.activeCatalogIndex()]);
+    }
+  }
 
   protected formatUnit(code: string): string {
     return this.options.hasValue()
@@ -94,7 +128,8 @@ export class UserIngredients {
     this.editing.set(entry);
     this.removing.set(null);
     this.clearFeedback();
-    this.catalogQuery.set('');
+    this.catalogQuery.set(entry.name + (entry.catalogBrand ? ` (${entry.catalogBrand})` : ''));
+    this.catalogOpen.set(false);
     this.form.reset({
       ingredientId: entry.ingredientId,
       brand: entry.brand ?? '',
@@ -107,6 +142,7 @@ export class UserIngredients {
   protected resetForm(): void {
     this.editing.set(null);
     this.catalogQuery.set('');
+    this.catalogOpen.set(false);
     this.form.reset();
     this.clearFeedback();
   }

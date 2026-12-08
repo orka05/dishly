@@ -22,11 +22,11 @@ export class SiteNavigation {
   private readonly session = inject(AuthSession);
 
   protected readonly navigation = computed<readonly NavigationItem[]>(() => [
-    { label: 'Home', icon: 'home', path: '/' },
-    { label: 'Meal Plan', icon: 'meal-plan' },
-    { label: 'Groceries', icon: 'groceries' },
+    { label: 'Home', icon: 'home.png', path: '/' },
+    { label: 'My Ingredients', icon: 'ingredients.svg', path: '/my-ingredients' },
+    { label: 'Groceries', icon: 'groceries.png' },
     this.session.isLoggedIn()
-      ? { label: 'Account', icon: 'account', path: '/profile' }
-      : { label: 'Log in', icon: 'account', path: '/login' },
+      ? { label: 'Account', icon: 'account.png', path: '/profile' }
+      : { label: 'Log in', icon: 'account.png', path: '/login' },
   ]);
 }

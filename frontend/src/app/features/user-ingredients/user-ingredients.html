@@ -1,3 +1,6 @@
+@if (canViewInventory()) {
+<app-site-navigation />
+
 <main class="inventory">
   <h1>My Ingredients</h1>
 
@@ -26,30 +29,41 @@
         <ul class="inventory-list">
           @for (entry of visibleEntries(); track entry.ingredientId) {
             <li>
-              <div>
-                <strong>{{ entry.name }}</strong>
-                @if (entry.brand || entry.catalogBrand) {
-                  <span class="details">{{ entry.brand || entry.catalogBrand }}</span>
-                }
-                @if (entry.quantity !== null || entry.unitCode) {
-                  <span class="details">{{ entry.quantity }} {{ entry.unitCode ? formatUnit(entry.unitCode) : '' }}</span>
-                }
-                @if (entry.expiresOn) {
-                  <span class="details">Expires <time [attr.datetime]="entry.expiresOn">{{ entry.expiresOn }}</time></span>
-                }
-              </div>
+              <span class="ingredient-name">{{ entry.name }}</span>
               <div class="actions">
                 @if (removing()?.ingredientId === entry.ingredientId) {
                   <button type="button" (click)="remove(entry)" [disabled]="busy()"
                     [attr.aria-label]="'Confirm removal of ' + entry.name">Confirm removal</button>
                   <button type="button" (click)="requestRemoval(null)" [disabled]="busy()">Cancel</button>
                 } @else {
+                  <button type="button" (click)="details.showModal()" aria-haspopup="dialog"
+                    [attr.aria-label]="'Details for ' + entry.name">Details</button>
                   <button type="button" (click)="startEdit(entry)" [disabled]="busy()"
                     [attr.aria-label]="'Edit ' + entry.name">Edit</button>
                   <button type="button" (click)="requestRemoval(entry)" [disabled]="busy()"
                     [attr.aria-label]="'Remove ' + entry.name">Remove</button>
                 }
               </div>
+              <dialog #details class="details-dialog" [attr.aria-labelledby]="'ingredient-details-' + entry.ingredientId">
+                <h2 class="ingredient-name" [id]="'ingredient-details-' + entry.ingredientId">{{ entry.name }}</h2>
+                <dl>
+                  <dt>Brand</dt>
+                  <dd>{{ entry.brand || entry.catalogBrand || 'Not specified' }}</dd>
+                  <dt>Quantity</dt>
+                  <dd>{{ entry.quantity ?? 'Not specified' }}</dd>
+                  <dt>Unit</dt>
+                  <dd>{{ entry.unitCode ? formatUnit(entry.unitCode) : 'Not specified' }}</dd>
+                  <dt>Expiration date</dt>
+                  <dd>
+                    @if (entry.expiresOn) {
+                      <time [attr.datetime]="entry.expiresOn">{{ entry.expiresOn }}</time>
+                    } @else {
+                      Not specified
+                    }
+                  </dd>
+                </dl>
+                <button class="details-close" type="button" (click)="details.close()" autofocus>Close</button>
+              </dialog>
             </li>
           } @empty {
             <li>No ingredients match your search.</li>
@@ -68,26 +82,44 @@
       } @else {
         <form [formGroup]="form" (ngSubmit)="save()">
           <fieldset [disabled]="busy()">
-            <label class="field">
-              <span class="field__label">Search the catalog</span>
-              <input #catalogSearch type="search" class="field__input" [value]="catalogQuery()"
-                (input)="catalogQuery.set(catalogSearch.value)" />
-            </label>
-            <label class="field">
-              <span class="field__label">Ingredient</span>
-              <select class="field__input" formControlName="ingredientId" required>
-                <option [ngValue]="null" disabled>Choose an ingredient</option>
-                @for (option of catalogMatches(); track option.id) {
-                  <option [ngValue]="option.id">{{ option.name }}{{ option.brand ? ' (' + option.brand + ')' : '' }}</option>
-                }
-              </select>
-              @if (!catalogMatches().length) {
-                <span class="field__hint">No catalog ingredients match your search.</span>
+            <div class="catalog-picker">
+              @let matches = catalogMatches();
+              @let invalid = form.controls.ingredientId.touched && form.controls.ingredientId.invalid;
+              <label class="field">
+                <span class="field__label">Ingredient</span>
+                <input #catalogSearch type="search" class="field__input" role="combobox"
+                  placeholder="Search ingredients, e.g. flour" autocomplete="off"
+                  aria-autocomplete="list" aria-required="true"
+                  [attr.aria-controls]="matches.length ? 'catalog-matches' : null"
+                  [attr.aria-expanded]="matches.length > 0"
+                  [attr.aria-activedescendant]="matches.length ? 'catalog-option-' + matches[activeCatalogIndex()].id : null"
+                  [attr.aria-invalid]="invalid"
+                  [attr.aria-describedby]="invalid ? 'catalog-error' : null"
+                  [class.field__input--invalid]="invalid"
+                  [value]="catalogQuery()"
+                  (input)="searchCatalog(catalogSearch.value)"
+                  (focus)="catalogOpen.set(form.controls.ingredientId.invalid)"
+                  (blur)="catalogOpen.set(false); form.controls.ingredientId.markAsTouched()"
+                  (keydown)="onCatalogKeydown($event)" />
+              </label>
+              @if (matches.length) {
+                <ul id="catalog-matches" class="catalog-results" role="listbox" aria-label="Catalog ingredients">
+                  @for (option of matches; track option.id; let index = $index) {
+                    <li role="option" [id]="'catalog-option-' + option.id"
+                      [attr.aria-selected]="index === activeCatalogIndex()"
+                      (mousedown)="$event.preventDefault()" (click)="chooseIngredient(option)">
+                      <span>{{ option.name }} @if (option.brand) { <span class="catalog-brand">{{ option.brand }}</span> }</span>
+                      <span class="catalog-category">{{ option.category }}</span>
+                    </li>
+                  }
+                </ul>
+              } @else if (catalogOpen() && catalogQuery().trim()) {
+                <p class="field__hint" role="status">No catalog ingredients match your search.</p>
               }
-              @if (form.controls.ingredientId.touched && form.controls.ingredientId.invalid) {
-                <span class="field__error">Choose an ingredient from the catalog.</span>
+              @if (invalid) {
+                <p id="catalog-error" class="field__error">Choose an ingredient from the catalog.</p>
               }
-            </label>
+            </div>
             <label class="field">
               <span class="field__label">Brand <span class="field__optional">(optional)</span></span>
               <input class="field__input" formControlName="brand" maxlength="120" />
@@ -127,3 +159,8 @@
     </section>
   </div>
 </main>
+} @else {
+  <main class="inventory">
+    <p class="panel" role="status">Log in to view your ingredients.</p>
+  </main>
+}

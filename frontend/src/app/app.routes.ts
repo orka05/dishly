@@ -39,7 +39,11 @@ export const routes: Routes = [
     path: 'my-ingredients',
     loadComponent: () =>
       import('./features/user-ingredients/user-ingredients').then((module) => module.UserIngredients),
-    canActivate: [userGuard],
+    canActivate: [
+      () => inject(AuthSession).user()?.role === 'ADMIN'
+        ? inject(Router).createUrlTree(['/admin'])
+        : true,
+    ],
     title: 'My Ingredients | Dishly',
   },
   {
