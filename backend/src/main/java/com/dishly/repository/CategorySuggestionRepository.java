@@ -7,6 +7,10 @@ import java.util.UUID;
 
 public interface CategorySuggestionRepository {
 
+	List<IngredientOption> ingredients();
+
+	boolean submit(long userId, long ingredientId, String name, String explanation);
+
 	/** Lists category suggestions with their ingredient and author details, newest first. */
 	List<CategorySuggestion> list();
 
@@ -20,4 +24,6 @@ public interface CategorySuggestionRepository {
 	void recordDecision(UUID id, String status, String approvedName);
 
 	record ReviewTarget(long ingredientId, String status) {}
+
+	record IngredientOption(long id, String name, String brand, String category) {}
 }

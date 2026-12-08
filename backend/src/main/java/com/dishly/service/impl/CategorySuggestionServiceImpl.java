@@ -2,6 +2,7 @@ package com.dishly.service.impl;
 
 import com.dishly.dto.CategorySuggestion;
 import com.dishly.repository.CategorySuggestionRepository;
+import com.dishly.repository.CategorySuggestionRepository.IngredientOption;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,6 +21,19 @@ public class CategorySuggestionServiceImpl implements CategorySuggestionService 
 	public CategorySuggestionServiceImpl(CategorySuggestionRepository repository, AdminCatalogService catalogs) {
 		this.repository = repository;
 		this.catalogs = catalogs;
+	}
+
+	@Override
+	public List<IngredientOption> ingredients() {
+		return repository.ingredients();
+	}
+
+	@Override
+	public void submit(long userId, long ingredientId, String name, String explanation) {
+		String details = explanation == null || explanation.isBlank() ? null : explanation.strip();
+		if (!repository.submit(userId, ingredientId, name.strip(), details)) {
+			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Ingredient not found.");
+		}
 	}
 
 	@Override

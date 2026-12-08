@@ -59,7 +59,7 @@ CREATE TABLE ingredient_category_suggestions (
     ingredient_id bigint NOT NULL REFERENCES ingredients ON DELETE CASCADE,
     suggested_by bigint REFERENCES app_users ON DELETE SET NULL,
     name text NOT NULL CHECK (char_length(btrim(name)) BETWEEN 1 AND 120),
-    explanation text NOT NULL CHECK (btrim(explanation) <> ''),
+    explanation text CHECK (btrim(explanation) <> ''),
     status text NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'ACCEPTED', 'REJECTED')),
     created_at timestamptz NOT NULL DEFAULT now(),
     reviewed_at timestamptz,
