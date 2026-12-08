@@ -1,0 +1,166 @@
+@if (canViewInventory()) {
+<app-site-navigation />
+
+<main class="inventory">
+  <h1>My Ingredients</h1>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+  <p class="status" role="status">{{ status() }}</p>
+
+  <div class="inventory-layout">
+    <section class="panel" aria-labelledby="inventory-title">
+      <h2 id="inventory-title">Available ingredients</h2>
+      <label class="field">
+        <span class="field__label">Filter your ingredients</span>
+        <input #listSearch class="field__input" type="search" [value]="listQuery()"
+          (input)="listQuery.set(listSearch.value)" />
+      </label>
+
+      @if (inventory.error()) {
+        <p role="alert">Could not load your ingredients.</p>
+        <button type="button" (click)="inventory.reload()">Retry</button>
+      } @else if (!inventory.hasValue()) {
+        <p role="status">Loading your ingredients…</p>
+      } @else if (!inventory.value().length) {
+        <p>Your list is empty. Add an ingredient from the catalog.</p>
+      } @else {
+        <ul class="inventory-list">
+          @for (entry of visibleEntries(); track entry.ingredientId) {
+            <li>
+              <span class="ingredient-name">{{ entry.name }}</span>
+              <div class="actions">
+                @if (removing()?.ingredientId === entry.ingredientId) {
+                  <button type="button" (click)="remove(entry)" [disabled]="busy()"
+                    [attr.aria-label]="'Confirm removal of ' + entry.name">Confirm removal</button>
+                  <button type="button" (click)="requestRemoval(null)" [disabled]="busy()">Cancel</button>
+                } @else {
+                  <button type="button" (click)="details.showModal()" aria-haspopup="dialog"
+                    [attr.aria-label]="'Details for ' + entry.name">Details</button>
+                  <button type="button" (click)="startEdit(entry)" [disabled]="busy()"
+                    [attr.aria-label]="'Edit ' + entry.name">Edit</button>
+                  <button type="button" (click)="requestRemoval(entry)" [disabled]="busy()"
+                    [attr.aria-label]="'Remove ' + entry.name">Remove</button>
+                }
+              </div>
+              <dialog #details class="details-dialog" [attr.aria-labelledby]="'ingredient-details-' + entry.ingredientId">
+                <h2 class="ingredient-name" [id]="'ingredient-details-' + entry.ingredientId">{{ entry.name }}</h2>
+                <dl>
+                  <dt>Brand</dt>
+                  <dd>{{ entry.brand || entry.catalogBrand || 'Not specified' }}</dd>
+                  <dt>Quantity</dt>
+                  <dd>{{ entry.quantity ?? 'Not specified' }}</dd>
+                  <dt>Unit</dt>
+                  <dd>{{ entry.unitCode ? formatUnit(entry.unitCode) : 'Not specified' }}</dd>
+                  <dt>Expiration date</dt>
+                  <dd>
+                    @if (entry.expiresOn) {
+                      <time [attr.datetime]="entry.expiresOn">{{ entry.expiresOn }}</time>
+                    } @else {
+                      Not specified
+                    }
+                  </dd>
+                </dl>
+                <button class="details-close" type="button" (click)="details.close()" autofocus>Close</button>
+              </dialog>
+            </li>
+          } @empty {
+            <li>No ingredients match your search.</li>
+          }
+        </ul>
+      }
+    </section>
+
+    <section class="panel" aria-labelledby="ingredient-form-title">
+      <h2 id="ingredient-form-title">{{ editing() ? 'Edit ingredient' : 'Add ingredient' }}</h2>
+      @if (options.error()) {
+        <p role="alert">Could not load the ingredient catalog or measurement units.</p>
+        <button type="button" (click)="options.reload()">Retry</button>
+      } @else if (!options.hasValue()) {
+        <p role="status">Loading ingredient options…</p>
+      } @else {
+        <form [formGroup]="form" (ngSubmit)="save()">
+          <fieldset [disabled]="busy()">
+            <div class="catalog-picker">
+              @let matches = catalogMatches();
+              @let invalid = form.controls.ingredientId.touched && form.controls.ingredientId.invalid;
+              <label class="field">
+                <span class="field__label">Ingredient</span>
+                <input #catalogSearch type="search" class="field__input" role="combobox"
+                  placeholder="Search ingredients, e.g. flour" autocomplete="off"
+                  aria-autocomplete="list" aria-required="true"
+                  [attr.aria-controls]="matches.length ? 'catalog-matches' : null"
+                  [attr.aria-expanded]="matches.length > 0"
+                  [attr.aria-activedescendant]="matches.length ? 'catalog-option-' + matches[activeCatalogIndex()].id : null"
+                  [attr.aria-invalid]="invalid"
+                  [attr.aria-describedby]="invalid ? 'catalog-error' : null"
+                  [class.field__input--invalid]="invalid"
+                  [value]="catalogQuery()"
+                  (input)="searchCatalog(catalogSearch.value)"
+                  (focus)="catalogOpen.set(form.controls.ingredientId.invalid)"
+                  (blur)="catalogOpen.set(false); form.controls.ingredientId.markAsTouched()"
+                  (keydown)="onCatalogKeydown($event)" />
+              </label>
+              @if (matches.length) {
+                <ul id="catalog-matches" class="catalog-results" role="listbox" aria-label="Catalog ingredients">
+                  @for (option of matches; track option.id; let index = $index) {
+                    <li role="option" [id]="'catalog-option-' + option.id"
+                      [attr.aria-selected]="index === activeCatalogIndex()"
+                      (mousedown)="$event.preventDefault()" (click)="chooseIngredient(option)">
+                      <span>{{ option.name }} @if (option.brand) { <span class="catalog-brand">{{ option.brand }}</span> }</span>
+                      <span class="catalog-category">{{ option.category }}</span>
+                    </li>
+                  }
+                </ul>
+              } @else if (catalogOpen() && catalogQuery().trim()) {
+                <p class="field__hint" role="status">No catalog ingredients match your search.</p>
+              }
+              @if (invalid) {
+                <p id="catalog-error" class="field__error">Choose an ingredient from the catalog.</p>
+              }
+            </div>
+            <label class="field">
+              <span class="field__label">Brand <span class="field__optional">(optional)</span></span>
+              <input class="field__input" formControlName="brand" maxlength="120" />
+            </label>
+            <div class="field-grid">
+              <label class="field">
+                <span class="field__label">Quantity <span class="field__optional">(optional)</span></span>
+                <input class="field__input" type="number" min="0.001" max="999999999.999"
+                  step="0.001" formControlName="quantity" />
+                @if (form.controls.quantity.touched && form.controls.quantity.invalid) {
+                  <span class="field__error">Enter a positive quantity with up to three decimal places and nine digits before the decimal.</span>
+                }
+              </label>
+              <label class="field">
+                <span class="field__label">Unit <span class="field__optional">(optional)</span></span>
+                <select class="field__input" formControlName="unitCode">
+                  <option value="">No unit</option>
+                  @for (unit of options.value().units; track unit.code) {
+                    <option [value]="unit.code">{{ unit.name }}</option>
+                  }
+                </select>
+              </label>
+            </div>
+            <label class="field">
+              <span class="field__label">Expiration date <span class="field__optional">(optional)</span></span>
+              <input class="field__input" type="date" formControlName="expiresOn" />
+            </label>
+            <div class="actions form-actions">
+              <button class="primary" type="submit">{{ editing() ? 'Save changes' : 'Add ingredient' }}</button>
+              @if (editing()) {
+                <button type="button" (click)="resetForm()">Cancel edit</button>
+              }
+            </div>
+          </fieldset>
+        </form>
+      }
+    </section>
+  </div>
+</main>
+} @else {
+  <main class="inventory">
+    <p class="panel" role="status">Log in to view your ingredients.</p>
+  </main>
+}
