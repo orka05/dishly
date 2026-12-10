@@ -29,7 +29,10 @@ app.jwt.validity=30d
 #spring.mail.properties.mail.smtp.starttls.enable=true
 #app.mail-from=Dishly <your.address@gmail.com>
 
-# --- Profile pictures ---
+# --- Uploaded files ---
 app.avatar-dir=uploads/avatars
-spring.servlet.multipart.max-file-size=2MB
-spring.servlet.multipart.max-request-size=3MB
+app.recipe-media-dir=uploads/recipes
+# Upper limit for any upload (recipe videos); each file type is checked again in code
+# (avatars 2 MB, recipe photos 5 MB, recipe videos 100 MB).
+spring.servlet.multipart.max-file-size=100MB
+spring.servlet.multipart.max-request-size=200MB

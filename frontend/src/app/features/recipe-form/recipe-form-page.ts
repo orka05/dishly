@@ -1,7 +1,8 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
-import { map } from 'rxjs';
+import { Router, RouterLink } from '@angular/router';
+import { finalize, map } from 'rxjs';
 
 import { SiteNavigation } from '../../layout/site-navigation/site-navigation';
 import { createRecipeForm } from './recipe-form';
@@ -63,12 +64,14 @@ function optionName(options: CatalogOption[], code: string): string | undefined 
 })
 export class RecipeFormPage {
   private readonly api = inject(RecipeFormApi);
+  private readonly router = inject(Router);
 
   protected readonly options = rxResource({ stream: () => this.api.getOptions() });
   protected readonly form = createRecipeForm();
   protected readonly steps = STEPS;
   protected readonly current = signal(0);
-  protected readonly published = signal(false);
+  protected readonly submitting = signal(false);
+  protected readonly submitError = signal<string | null>(null);
   /** Steps the user already left or tried to complete; their errors are shown in the stepper. */
   private readonly checkedSteps = signal<ReadonlySet<number>>(new Set());
 
@@ -129,7 +132,6 @@ export class RecipeFormPage {
 
   protected goTo(index: number): void {
     this.check([this.current()]);
-    this.published.set(false);
     this.current.set(index);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -141,12 +143,23 @@ export class RecipeFormPage {
   }
 
   protected publish(): void {
+    if (this.submitting()) {
+      return;
+    }
     if (!this.check(STEPS.map((_, index) => index))) {
       this.goTo(STEPS.findIndex(({ key }) => this.form.controls[key].invalid));
       return;
     }
-    // TODO: Send the recipe to the backend once the endpoint exists.
-    this.published.set(true);
+    this.submitting.set(true);
+    this.submitError.set(null);
+    this.api
+      .create(this.form.getRawValue())
+      .pipe(finalize(() => this.submitting.set(false)))
+      .subscribe({
+        next: () => this.router.navigateByUrl('/profile'),
+        error: (error: HttpErrorResponse) =>
+          this.submitError.set(error.error?.detail ?? 'The recipe could not be published. Try again.'),
+      });
   }
 
   /** Shows the errors of the given steps and returns whether they are all valid. */

@@ -60,10 +60,4 @@ public class ProfileRecipeRepositoryImpl implements ProfileRecipeRepository {
 	public void deleteFavorite(long userId, long recipeId) {
 		jdbcTemplate.update("DELETE FROM favorite_recipes WHERE user_id = ? AND recipe_id = ?", userId, recipeId);
 	}
-
-	/** Deletes the recipe only if it belongs to the given author. Returns whether a recipe was deleted. */
-	@Override
-	public boolean deleteOwnRecipe(long recipeId, long authorId) {
-		return jdbcTemplate.update("DELETE FROM recipes WHERE id = ? AND author_id = ?", recipeId, authorId) == 1;
-	}
 }

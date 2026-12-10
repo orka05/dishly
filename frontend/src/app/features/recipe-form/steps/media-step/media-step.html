@@ -32,6 +32,7 @@
   }
 
   <h3 class="section-title">More photos <span class="field__optional">(optional)</span></h3>
+  <p class="section-hint">Up to {{ maxGalleryPhotos }} photos.</p>
   <div class="gallery">
     @for (photo of controls.gallery.value; track photo; let index = $index) {
       <div class="gallery__item">
@@ -46,15 +47,17 @@
         </button>
       </div>
     }
-    <app-file-drop-zone
-      class="gallery__add"
-      [accept]="imageTypes"
-      [maxBytes]="maxImageBytes"
-      [multiple]="true"
-      [compact]="true"
-      label="Add photos"
-      (filesSelected)="addToGallery($event)"
-    />
+    @if (controls.gallery.value.length < maxGalleryPhotos) {
+      <app-file-drop-zone
+        class="gallery__add"
+        [accept]="imageTypes"
+        [maxBytes]="maxImageBytes"
+        [multiple]="true"
+        [compact]="true"
+        label="Add photos"
+        (filesSelected)="addToGallery($event)"
+      />
+    }
   </div>
 
   <h3 class="section-title">Video <span class="field__optional">(optional)</span></h3>
@@ -93,6 +96,7 @@
         class="field__input"
         type="url"
         formControlName="videoUrl"
+        [attr.maxlength]="urlMaxLength"
         placeholder="https://www.youtube.com/watch?v=..."
       />
       @if (error(controls.videoUrl); as message) {

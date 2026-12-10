@@ -64,13 +64,6 @@ class ProfileServiceTest {
 	}
 
 	@Test
-	void cannotDeleteSomeoneElsesRecipe() {
-		when(recipeRepository.deleteOwnRecipe(5L, 7L)).thenReturn(false);
-
-		assertNotFound(() -> service.deleteRecipe(7L, 5L));
-	}
-
-	@Test
 	void removesPreviousAvatarOnlyAfterCommit() {
 		AppUser user = user(Role.USER, true);
 		user.setAvatarPath("previous.png");

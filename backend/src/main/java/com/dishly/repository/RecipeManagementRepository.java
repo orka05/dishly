@@ -1,0 +1,73 @@
+package com.dishly.repository;
+
+import java.math.BigDecimal;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+
+import com.dishly.dto.CatalogEntry;
+import com.dishly.dto.RecipeFormOptions.IngredientOption;
+
+/** Writes recipes created by users and reads the lists the recipe form refers to. */
+public interface RecipeManagementRepository {
+
+	/** Admin-managed lists that a recipe refers to by code. */
+	enum Catalog {
+		MEAL_TYPES("meal_types"),
+		DISH_TYPES("dish_types"),
+		DIET_TYPES("diet_types"),
+		PREPARATION_TYPES("preparation_types"),
+		MEASUREMENT_UNITS("measurement_units");
+
+		private final String table;
+
+		Catalog(String table) {
+			this.table = table;
+		}
+
+		public String table() {
+			return table;
+		}
+	}
+
+	/** Returns the entries of a catalog sorted by name. */
+	List<CatalogEntry> findCatalog(Catalog catalog);
+
+	/** Returns ingredients with their category, default unit and allergens, sorted by name. */
+	List<IngredientOption> findIngredients();
+
+	/** Reports whether every code exists in the catalog. */
+	boolean containsAll(Catalog catalog, Collection<String> codes);
+
+	/** Reports whether every ingredient ID exists. */
+	boolean containsAllIngredients(Collection<Long> ingredientIds);
+
+	/** Returns a location with the same country and city (and region, if given), creating one if none exists. */
+	long findOrCreateLocation(String country, String region, String city);
+
+	/** Inserts a recipe with its ingredients, steps and photos and returns its ID. */
+	long insert(long authorId, NewRecipe recipe);
+
+	/** Deletes the author's recipe and returns the paths of its media, or empty if nothing was deleted. */
+	Optional<List<String>> deleteOwnRecipe(long recipeId, long authorId);
+
+	record NewRecipe(
+			String title,
+			String mealTypeCode,
+			String dishTypeCode,
+			String dietTypeCode,
+			int servings,
+			int totalMinutes,
+			String coverImagePath,
+			List<String> imagePaths,
+			String videoLocation,
+			String story,
+			Long originLocationId,
+			List<NewIngredient> ingredients,
+			List<NewStep> steps) {}
+
+	record NewIngredient(long ingredientId, BigDecimal quantity, String unitCode, String notes) {}
+
+	record NewStep(String title, String instructions, String preparationTypeCode, Integer durationMinutes,
+			List<String> imagePaths) {}
+}

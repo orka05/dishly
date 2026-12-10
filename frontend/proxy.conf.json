@@ -15,6 +15,9 @@
   "/api/locations": {
     "target": "http://localhost:8080"
   },
+  "/api/recipes": {
+    "target": "http://localhost:8080"
+  },
   "^/api/dishly/(?:recipe(?:[/?]|$)|home/)": {
     "target": "http://localhost:8080",
     "pathRewrite": {

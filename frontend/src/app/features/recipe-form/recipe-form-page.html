@@ -76,10 +76,8 @@
           }
         }
 
-        @if (published()) {
-          <p class="notice" role="status">
-            Everything looks good! Publishing will work once the backend is connected.
-          </p>
+        @if (submitError(); as message) {
+          <p class="notice" role="alert">{{ message }}</p>
         }
 
         <footer class="card__actions">
@@ -95,7 +93,14 @@
               Next: {{ steps[current() + 1].label }}
             </button>
           } @else {
-            <button type="button" class="btn btn-primary" (click)="publish()">Publish recipe</button>
+            <button
+              type="button"
+              class="btn btn-primary"
+              [disabled]="submitting()"
+              (click)="publish()"
+            >
+              {{ submitting() ? 'Publishing...' : 'Publish recipe' }}
+            </button>
           }
         </footer>
       </section>

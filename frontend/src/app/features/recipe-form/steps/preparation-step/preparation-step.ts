@@ -8,6 +8,7 @@ import {
   LONG_TEXT_MAX_LENGTH,
   MAX_IMAGE_BYTES,
   MAX_MINUTES,
+  MAX_STEP_PHOTOS,
   OPTIONAL_DURATION_TYPES,
   PreparationStepGroup,
   RecipeForm,
@@ -33,6 +34,7 @@ export class PreparationStep {
   protected readonly maxMinutes = MAX_MINUTES;
   protected readonly textMaxLength = SHORT_TEXT_MAX_LENGTH;
   protected readonly instructionsMaxLength = LONG_TEXT_MAX_LENGTH;
+  protected readonly maxStepPhotos = MAX_STEP_PHOTOS;
 
   protected isDurationOptional(step: PreparationStepGroup): boolean {
     return OPTIONAL_DURATION_TYPES.includes(step.controls.preparationType.value);
@@ -62,7 +64,7 @@ export class PreparationStep {
 
   protected addPhotos(step: PreparationStepGroup, files: File[]): void {
     const photos = step.controls.photos;
-    photos.setValue([...photos.value, ...files]);
+    photos.setValue([...photos.value, ...files].slice(0, MAX_STEP_PHOTOS));
   }
 
   protected removePhoto(step: PreparationStepGroup, index: number): void {
