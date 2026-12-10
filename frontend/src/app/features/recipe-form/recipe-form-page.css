@@ -191,16 +191,21 @@
   color: #fff;
 }
 
-.card__actions .btn-primary:hover {
+.card__actions .btn-primary:hover:not(:disabled) {
   background: #9a3d00;
+}
+
+.card__actions .btn-primary:disabled {
+  opacity: 0.6;
+  cursor: progress;
 }
 
 .notice {
   margin: 24px 0 0;
   padding: 12px 16px;
   border-radius: 12px;
-  background: #e8f5ec;
-  color: #2d7a46;
+  background: #fde4df;
+  color: #c0392b;
   font-weight: 700;
 }
 

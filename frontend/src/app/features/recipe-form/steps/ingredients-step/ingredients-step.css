@@ -65,7 +65,7 @@
 
 .ingredient {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 96px 92px minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) 96px 116px minmax(0, 1fr) auto;
   align-items: center;
   gap: 10px;
   padding: 10px 10px 10px 16px;

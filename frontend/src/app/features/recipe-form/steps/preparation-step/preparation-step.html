@@ -100,7 +100,9 @@
       </div>
 
       <div class="field">
-        <span class="field__label">Photos <span class="field__optional">(optional)</span></span>
+        <span class="field__label"
+          >Photos <span class="field__optional">(optional, up to {{ maxStepPhotos }})</span></span
+        >
         <div class="photos">
           @for (photo of controls.photos.value; track photo; let photoIndex = $index) {
             <div class="photo">
@@ -115,15 +117,17 @@
               </button>
             </div>
           }
-          <app-file-drop-zone
-            class="photos__add"
-            [accept]="imageTypes"
-            [maxBytes]="maxImageBytes"
-            [multiple]="true"
-            [compact]="true"
-            label="Add photos"
-            (filesSelected)="addPhotos(step, $event)"
-          />
+          @if (controls.photos.value.length < maxStepPhotos) {
+            <app-file-drop-zone
+              class="photos__add"
+              [accept]="imageTypes"
+              [maxBytes]="maxImageBytes"
+              [multiple]="true"
+              [compact]="true"
+              label="Add photos"
+              (filesSelected)="addPhotos(step, $event)"
+            />
+          }
         </div>
       </div>
     </li>

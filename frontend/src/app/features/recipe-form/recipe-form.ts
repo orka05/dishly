@@ -20,6 +20,9 @@ export const MAX_SERVINGS = 99;
 export const SHORT_TEXT_MAX_LENGTH = 99;
 /** Limit for long texts: step instructions and the recipe story. */
 export const LONG_TEXT_MAX_LENGTH = 3000;
+export const URL_MAX_LENGTH = 500;
+export const MAX_GALLERY_PHOTOS = 10;
+export const MAX_STEP_PHOTOS = 5;
 
 /** Preparation types whose duration may be left empty (same rule as the recipe_steps table). */
 export const OPTIONAL_DURATION_TYPES: readonly string[] = ['NO_HEAT', 'OTHER'];
@@ -101,7 +104,7 @@ export function createRecipeForm() {
       gallery: files(),
       videoSource: new FormControl<'file' | 'link'>('file', { nonNullable: true }),
       videoFile: new FormControl<File | null>(null),
-      videoUrl: text([Validators.pattern(/^https?:\/\/\S+$/)]),
+      videoUrl: text([Validators.maxLength(URL_MAX_LENGTH), Validators.pattern(/^https?:\/\/\S+$/)]),
       country: text([Validators.maxLength(SHORT_TEXT_MAX_LENGTH)]),
       region: text([Validators.maxLength(SHORT_TEXT_MAX_LENGTH)]),
       city: text([Validators.maxLength(SHORT_TEXT_MAX_LENGTH)]),
@@ -111,6 +114,7 @@ export function createRecipeForm() {
 }
 
 export type RecipeForm = ReturnType<typeof createRecipeForm>;
+export type RecipeFormValue = ReturnType<RecipeForm['getRawValue']>;
 export type IngredientRow = ReturnType<typeof createIngredientRow>;
 export type PreparationStepGroup = ReturnType<typeof createPreparationStep>;
 
