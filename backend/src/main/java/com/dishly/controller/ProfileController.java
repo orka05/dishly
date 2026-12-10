@@ -79,12 +79,6 @@ public class ProfileController {
 		return ResponseEntity.ok(profileService.removeAvatar(userId(jwt)));
 	}
 
-	@DeleteMapping("/me/recipes/{recipeId}")
-	public ResponseEntity<Void> deleteRecipe(@AuthenticationPrincipal Jwt jwt, @PathVariable long recipeId) {
-		profileService.deleteRecipe(userId(jwt), recipeId);
-		return ResponseEntity.noContent().build();
-	}
-
 	@GetMapping("/avatars/{fileName}")
 	public ResponseEntity<Resource> getAvatar(@PathVariable String fileName) {
 		return avatarStorage.load(fileName)

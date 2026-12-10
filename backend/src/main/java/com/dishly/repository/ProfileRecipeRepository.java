@@ -16,7 +16,4 @@ public interface ProfileRecipeRepository {
 
 	/** Deletes the favorite link for the given user and recipe, if it exists. */
 	void deleteFavorite(long userId, long recipeId);
-
-	/** Deletes the recipe if it belongs to the author and reports whether it was deleted. */
-	boolean deleteOwnRecipe(long recipeId, long authorId);
 }

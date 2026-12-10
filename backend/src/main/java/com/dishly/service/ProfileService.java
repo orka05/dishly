@@ -32,9 +32,6 @@ public interface ProfileService {
 	/** Removes the user's avatar and returns the updated profile. */
 	ProfileResponse removeAvatar(long userId);
 
-	/** Deletes a recipe owned by the given user. */
-	void deleteRecipe(long userId, long recipeId);
-
-	/** Lists available profile locations sorted by label. */
+	/** Lists the prepared profile locations sorted by label. */
 	List<LocationResponse> getLocations();
 }
