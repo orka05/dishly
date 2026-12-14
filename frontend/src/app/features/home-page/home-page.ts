@@ -40,7 +40,10 @@ export class HomePage {
     sort: this.sections[this.activeTab()].sort,
     userId: this.session.user()?.id,
   }));
-  protected readonly results = toSignal(
+  protected readonly filtersOpen = signal(false);
+  protected readonly recipeName = signal('');
+  protected readonly query = computed(() => this.recipeName().trim().toLowerCase());
+  private readonly results = toSignal(
     toObservable(this.request).pipe(
       switchMap(({ sort, userId }) => {
         if (!sort && userId === undefined) return of<RecipeListState>({ status: 'signed-out' });
@@ -62,6 +65,18 @@ export class HomePage {
     ),
     { initialValue: { status: 'loading' } as RecipeListState },
   );
+
+  protected readonly filteredResults = computed(() => {
+    const result = this.results();
+    const query = this.query();
+    if (result.status !== 'ready') return result;
+
+    return {
+      ...result,
+      hasRecipes: result.cards.length > 0,
+      cards: query ? result.cards.filter(card => card.title.toLowerCase().includes(query)) : result.cards,
+    };
+  });
 
   protected selectTab(index: number): void {
     this.activeTab.set(index);

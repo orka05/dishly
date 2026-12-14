@@ -21,9 +21,29 @@
 
   @let section = sections[activeTab()];
   <section id="meal-results" role="tabpanel" [attr.aria-labelledby]="section.id + '-tab'" tabindex="0">
-    <p class="section-description">{{ section.description }}</p>
+    <div class="results-header">
+      <p class="section-description">{{ section.description }}</p>
+      <button type="button" class="filter-toggle" aria-controls="recipe-filters"
+        [attr.aria-expanded]="filtersOpen()" (click)="filtersOpen.set(!filtersOpen())">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M3 6h18M6 12h12M10 18h4" />
+        </svg>
+        Filter{{ query() ? ' (1)' : '' }}
+      </button>
+    </div>
+    <div id="recipe-filters" [hidden]="!filtersOpen()">
+      <label for="recipe-name">Recipe name</label>
+      <div class="search-row">
+        <input #nameInput id="recipe-name" type="search" placeholder="Search by name"
+          [value]="recipeName()" (input)="recipeName.set(nameInput.value)" />
+        @if (recipeName()) {
+          <button type="button" (click)="recipeName.set(''); nameInput.focus()">Clear</button>
+        }
+      </div>
+    </div>
 
-    @let result = results();
+    @let result = filteredResults();
     @switch (result.status) {
       @case ('loading') {
         <p class="section-description" role="status">Loading recipes…</p>
@@ -48,13 +68,15 @@
               <li
                 app-meal-card
                 [meal]="meal"
-                [rank]="section.id === 'popular' && index < 3 && meal.averageRating !== null ? index + 1 : null"
+                [rank]="!query() && section.id === 'popular' && index < 3 && meal.averageRating !== null ? index + 1 : null"
               ></li>
             }
           </ul>
         } @else {
-          <p class="section-description">
-            @if (result.ingredients; as ingredients) {
+          <p class="section-description" role="status">
+            @if (result.hasRecipes) {
+              No recipes match that name.
+            } @else if (result.ingredients; as ingredients) {
               {{ ingredients.length ? 'No recipes match your ingredients yet.' : 'You have no saved ingredients yet.' }}
             } @else {
               No recipes yet.
