@@ -9,7 +9,7 @@ public interface CategorySuggestionRepository {
 
 	List<IngredientOption> ingredients();
 
-	boolean submit(long userId, long ingredientId, String name, String explanation);
+	Optional<UUID> submit(long userId, long ingredientId, String name, String explanation);
 
 	/** Lists category suggestions with their ingredient and author details, newest first. */
 	List<CategorySuggestion> list();

@@ -10,9 +10,11 @@ interface NavigationItem {
   readonly path?: string;
 }
 
+import { NotificationBell } from '../../shared/notifications/notification-center';
+
 @Component({
   selector: 'app-site-navigation',
-  imports: [RouterLink, RouterLinkActive],
+  imports: [NotificationBell, RouterLink, RouterLinkActive],
   templateUrl: './site-navigation.html',
   styleUrl: './site-navigation.css',
 })

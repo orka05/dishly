@@ -29,12 +29,12 @@ public class CategorySuggestionRepositoryImpl implements CategorySuggestionRepos
 	}
 
 	@Override
-	public boolean submit(long userId, long ingredientId, String name, String explanation) {
+	public Optional<UUID> submit(long userId, long ingredientId, String name, String explanation) {
 		return jdbc.sql("""
 				INSERT INTO ingredient_category_suggestions (ingredient_id, suggested_by, name, explanation)
-				SELECT id, :userId, :name, :explanation FROM ingredients WHERE id = :ingredientId
+				SELECT id, :userId, :name, :explanation FROM ingredients WHERE id = :ingredientId RETURNING id
 				""").param("userId", userId).param("ingredientId", ingredientId).param("name", name)
-				.param("explanation", explanation, Types.VARCHAR).update() == 1;
+				.param("explanation", explanation, Types.VARCHAR).query(UUID.class).optional();
 	}
 
 	@Override

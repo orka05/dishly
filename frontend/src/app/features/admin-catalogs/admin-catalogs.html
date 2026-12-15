@@ -7,7 +7,7 @@
     <a routerLink="/" [queryParams]="{ view: 'app' }">
       Open app <img src="dishly/admin/open-app.svg" alt="" />
     </a>
-    <img src="dishly/admin/header-bell.svg" alt="" />
+    <app-notification-bell />
     <strong>Administrator</strong>
   </nav>
 </header>
@@ -35,7 +35,7 @@
           </span>
         }
       </button>
-      <button type="button" disabled>
+      <button type="button" [disabled]="!session.isLoggedIn()" (click)="inbox.show()">
         <img src="dishly/admin/bell.svg" alt="" /> Notifications
       </button>
     </nav>
