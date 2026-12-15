@@ -33,9 +33,14 @@ CREATE TABLE notifications (
     message text NOT NULL CHECK (btrim(message) <> ''),
     link text,
     created_at timestamptz NOT NULL DEFAULT now(),
-    is_read boolean NOT NULL DEFAULT false
+    is_read boolean NOT NULL DEFAULT false,
+    expiry_ingredient_id bigint,
+    expires_on date
 );
 CREATE INDEX notifications_inbox_idx ON notifications (recipient_id, created_at DESC, id DESC);
+
+CREATE UNIQUE INDEX notifications_expiry_idx ON notifications (recipient_id, expiry_ingredient_id, expires_on)
+    WHERE type = 'INGREDIENT_EXPIRY';
 
 CREATE TABLE shopping_reminders (
     recipient_id bigint NOT NULL REFERENCES app_users ON DELETE CASCADE,
@@ -97,6 +102,7 @@ CREATE TABLE user_ingredients (
     expires_on date,
     PRIMARY KEY (user_id, ingredient_id)
 );
+CREATE INDEX user_ingredients_expiry_idx ON user_ingredients (expires_on) WHERE expires_on IS NOT NULL;
 
 CREATE TABLE ingredient_allergens (
     ingredient_id bigint NOT NULL REFERENCES ingredients ON DELETE CASCADE,

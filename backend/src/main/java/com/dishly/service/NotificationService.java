@@ -103,6 +103,21 @@ public class NotificationService {
 				""" + RETURNING));
 	}
 
+	@Scheduled(fixedDelay = 60000)
+	public void deliverIngredientExpiryReminders() {
+		create(jdbc.sql("""
+				INSERT INTO notifications (recipient_id, type, message, link, expiry_ingredient_id, expires_on)
+				SELECT entry.user_id, 'INGREDIENT_EXPIRY',
+				       ingredient.name || ' expires on ' || to_char(entry.expires_on, 'YYYY-MM-DD') || '.',
+				       '/my-ingredients', entry.ingredient_id, entry.expires_on
+				FROM user_ingredients entry
+				JOIN ingredients ingredient ON ingredient.id = entry.ingredient_id
+				WHERE entry.expires_on = CURRENT_DATE + 7
+				ON CONFLICT (recipient_id, expiry_ingredient_id, expires_on)
+				    WHERE type = 'INGREDIENT_EXPIRY' DO NOTHING
+				""" + RETURNING));
+	}
+
 	private void create(JdbcClient.StatementSpec insert) {
 		for (var row : insert.query(Delivery.class).list()) {
 			events.publishEvent(new Change(row.recipientId(), "CREATED", row.notification()));
