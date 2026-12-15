@@ -11,6 +11,7 @@ import java.util.concurrent.*;
 
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -107,6 +108,31 @@ class NotificationTests {
 		notifications.deliverReminders();
 		assertThat(notifications.list(id)).extracting("type")
 				.containsExactly("SHOPPING_REMINDER");
+	}
+
+	@ParameterizedTest
+	@NullSource
+	@ValueSource(ints = {6, 7, 8})
+	@Transactional
+	void expiryRemindersAreSentOnceExactlySevenDaysBeforeExpiry(Integer days) {
+		long id = owner.getId();
+		String name = jdbc.sql("SELECT name FROM ingredients ORDER BY id LIMIT 1").query(String.class).single();
+		jdbc.sql("""
+				INSERT INTO user_ingredients (user_id, ingredient_id, expires_on)
+				SELECT ?, id, CURRENT_DATE + CAST(? AS integer) FROM ingredients ORDER BY id LIMIT 1
+				""").param(id).param(days).update();
+		notifications.deliverIngredientExpiryReminders();
+		if (days == null || days != 7) {
+			assertThat(notifications.list(id)).isEmpty();
+			return;
+		}
+		notifications.deliverIngredientExpiryReminders();
+		assertThat(notifications.list(id)).singleElement().satisfies(item -> {
+			assertThat(item.type()).isEqualTo("INGREDIENT_EXPIRY");
+			assertThat(item.message()).contains(name);
+			assertThat(item.link()).isEqualTo("/my-ingredients");
+			assertThat(item.read()).isFalse();
+		});
 	}
 
 	@ParameterizedTest
