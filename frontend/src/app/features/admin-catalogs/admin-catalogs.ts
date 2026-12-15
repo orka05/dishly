@@ -2,7 +2,9 @@ import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Notifications } from '../../shared/notifications/notifications';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AuthSession } from '../../core/services/auth-session';
 import { AdminCatalogApi } from './admin-catalog-api';
@@ -10,9 +12,11 @@ import { Catalog, CatalogIngredient, CatalogItem, RecipeType } from './admin-cat
 import { CategorySuggestions } from './category-suggestions';
 import { CategorySuggestionsState } from './category-suggestions-state';
 
+import { NotificationBell } from '../../shared/notifications/notification-center';
+
 @Component({
   selector: 'app-admin-catalogs',
-  imports: [DatePipe, FormsModule, RouterLink, CategorySuggestions],
+  imports: [NotificationBell, DatePipe, FormsModule, RouterLink, CategorySuggestions],
   providers: [CategorySuggestionsState],
   templateUrl: './admin-catalogs.html',
   styleUrls: ['./admin-catalog-shell.css', './admin-catalogs.css', './admin-catalog-editor.css'],
@@ -105,7 +109,7 @@ export class AdminCatalogs {
       .filter(
         ({ name, usageCount }) =>
           name.toLocaleLowerCase('sr-Latn').includes(term) &&
-          (!filterByUsage || (usageCount > 0) === (usageFilter === 'in-use')),
+          (!filterByUsage || usageCount > 0 === (usageFilter === 'in-use')),
       )
       .sort((a, b) => this.collator.compare(a.name, b.name) * sortDirection);
   });
@@ -131,12 +135,19 @@ export class AdminCatalogs {
   protected ingredientIds = new Set<number>();
   protected ingredientsReady = false;
 
+  protected readonly inbox = inject(Notifications);
+
+  constructor() {
+    inject(ActivatedRoute)
+      .queryParamMap.pipe(takeUntilDestroyed())
+      .subscribe((params) => {
+        if (params.has('suggestion')) this.showSuggestions.set(true);
+      });
+  }
+
   async ngOnInit(): Promise<void> {
     await this.request(async () => {
-      const results = await Promise.allSettled([
-        this.loadCatalogs(),
-        this.suggestionsState.load(),
-      ]);
+      const results = await Promise.allSettled([this.loadCatalogs(), this.suggestionsState.load()]);
       if (results[0].status === 'rejected') throw results[0].reason;
     });
   }

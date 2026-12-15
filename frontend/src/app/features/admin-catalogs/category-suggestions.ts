@@ -1,6 +1,8 @@
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { CategorySuggestion, SuggestionStatus } from './admin-catalog.models';
 import { CategorySuggestionsState } from './category-suggestions-state';
@@ -61,15 +63,37 @@ export class CategorySuggestions {
   protected readonly feedback = signal('');
   protected name = '';
 
-  ngOnInit(): void {
-    void this.load();
+  private readonly router = inject(Router);
+
+  constructor() {
+    let initial = true;
+    inject(ActivatedRoute)
+      .queryParamMap.pipe(takeUntilDestroyed())
+      .subscribe((params) => {
+        const id = params.get('suggestion');
+        if (initial || id) void this.load(id);
+        initial = false;
+      });
   }
 
-  protected async load(): Promise<void> {
+  protected async load(targetId: string | null = null): Promise<void> {
     this.loading.set(true);
     this.loadError.set('');
     try {
       await this.state.load();
+      if (targetId) {
+        const target = this.suggestions().find((item) => item.id === targetId);
+        void this.router.navigate(['/admin'], { replaceUrl: true });
+        if (!target) {
+          this.loadError.set('This suggestion is no longer available.');
+          return;
+        }
+        this.search.set('');
+        this.status.set(target.status);
+        this.page.set(1 + Math.floor(this.results().indexOf(target) / this.pageSize));
+        this.open(target);
+        return;
+      }
       this.page.set(Math.min(this.page(), this.pageCount()));
       this.open(this.visible().find(({ id }) => id === this.selectedId()) ?? this.visible()[0]);
     } catch (error) {

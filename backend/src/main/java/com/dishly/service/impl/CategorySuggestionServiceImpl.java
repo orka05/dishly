@@ -1,5 +1,6 @@
 package com.dishly.service.impl;
 
+import com.dishly.service.NotificationService;
 import com.dishly.dto.CategorySuggestion;
 import com.dishly.repository.CategorySuggestionRepository;
 import com.dishly.repository.CategorySuggestionRepository.IngredientOption;
@@ -17,8 +18,11 @@ import java.util.UUID;
 public class CategorySuggestionServiceImpl implements CategorySuggestionService {
 	private final CategorySuggestionRepository repository;
 	private final AdminCatalogService catalogs;
+	private final NotificationService notifications;
 
-	public CategorySuggestionServiceImpl(CategorySuggestionRepository repository, AdminCatalogService catalogs) {
+	public CategorySuggestionServiceImpl(CategorySuggestionRepository repository, AdminCatalogService catalogs,
+			NotificationService notifications) {
+		this.notifications = notifications;
 		this.repository = repository;
 		this.catalogs = catalogs;
 	}
@@ -28,12 +32,14 @@ public class CategorySuggestionServiceImpl implements CategorySuggestionService 
 		return repository.ingredients();
 	}
 
+	@Transactional
 	@Override
 	public void submit(long userId, long ingredientId, String name, String explanation) {
 		String details = explanation == null || explanation.isBlank() ? null : explanation.strip();
-		if (!repository.submit(userId, ingredientId, name.strip(), details)) {
-			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Ingredient not found.");
-		}
+		var id = repository.submit(userId, ingredientId, name.strip(), details)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Ingredient not found."));
+		notifications.notifyAdmins("CATEGORY_SUGGESTION", "New category suggestion: " + name.strip(),
+				"/admin?suggestion=" + id);
 	}
 
 	@Override
@@ -48,6 +54,7 @@ public class CategorySuggestionServiceImpl implements CategorySuggestionService 
 		var category = catalogs.create("ingredient-categories", name);
 		repository.assignCategory(target.ingredientId(), category.code());
 		repository.recordDecision(id, "ACCEPTED", category.name());
+		notifications.categoryDecision(id);
 	}
 
 	@Transactional
@@ -55,6 +62,7 @@ public class CategorySuggestionServiceImpl implements CategorySuggestionService 
 	public void reject(UUID id) {
 		requirePending(id);
 		repository.recordDecision(id, "REJECTED", null);
+		notifications.categoryDecision(id);
 	}
 
 	private CategorySuggestionRepository.ReviewTarget requirePending(UUID id) {
