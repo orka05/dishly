@@ -2,8 +2,11 @@ package com.dishly.service.impl;
 
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Stream;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -14,9 +17,9 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.server.ResponseStatusException;
 
-import com.dishly.dto.CreateRecipeRequest;
 import com.dishly.dto.RecipeCard;
 import com.dishly.dto.RecipeFormOptions;
+import com.dishly.dto.RecipeRequest;
 import com.dishly.repository.RecipeManagementRepository;
 import com.dishly.repository.RecipeManagementRepository.Catalog;
 import com.dishly.repository.RecipeManagementRepository.NewIngredient;
@@ -60,24 +63,136 @@ public class RecipeManagementServiceImpl implements RecipeManagementService {
 
 	@Transactional
 	@Override
-	public RecipeCard createRecipe(long authorId, CreateRecipeRequest request, RecipeFiles files) {
-		validate(request, files);
+	public RecipeCard createRecipe(long authorId, RecipeRequest request, RecipeFiles files) {
+		validate(request, files, Set.of());
+		long recipeId = repository.insert(authorId, toNewRecipe(request, files));
+		return card(recipeId);
+	}
 
+	@Transactional(readOnly = true)
+	@Override
+	public RecipeRequest getEditableRecipe(long authorId, long recipeId) {
+		RecipeRequest recipe = repository.findEditable(recipeId, authorId).orElseThrow(this::notFound);
+		String video = recipe.existingVideo();
+		if (video == null || video.startsWith(MEDIA_PATH_PREFIX)) {
+			return recipe;
+		}
+		// The video is a link, not an uploaded file.
+		return new RecipeRequest(recipe.title(), recipe.mealTypeCode(), recipe.dishTypeCode(), recipe.dietTypeCode(),
+				recipe.servings(), recipe.totalMinutes(), recipe.ingredients(), recipe.steps(), video,
+				recipe.country(), recipe.region(), recipe.city(), recipe.story(), recipe.existingCover(),
+				recipe.existingGallery(), null);
+	}
+
+	@Transactional
+	@Override
+	public RecipeCard updateRecipe(long authorId, long recipeId, RecipeRequest request, RecipeFiles files) {
+		Set<String> currentMedia = repository.lockMedia(recipeId, authorId).orElseThrow(this::notFound);
+		validate(request, files, currentMedia);
+
+		NewRecipe recipe = toNewRecipe(request, files);
+		repository.update(recipeId, recipe);
+
+		Set<String> keptMedia = mediaPaths(recipe);
+		deleteFilesAfter(TransactionSynchronization.STATUS_COMMITTED, storedFileNames(
+				currentMedia.stream().filter(path -> !keptMedia.contains(path)).toList()));
+		return card(recipeId);
+	}
+
+	@Transactional
+	@Override
+	public void deleteRecipe(long authorId, long recipeId) {
+		List<String> paths = repository.deleteOwnRecipe(recipeId, authorId).orElseThrow(this::notFound);
+		deleteFilesAfter(TransactionSynchronization.STATUS_COMMITTED, storedFileNames(paths));
+	}
+
+	/**
+	 * Checks everything the database would reject, before any file is stored. Existing media must be among
+	 * {@code currentMedia}, the media of the recipe being edited.
+	 */
+	private void validate(RecipeRequest request, RecipeFiles files, Set<String> currentMedia) {
+		requireKnown(Catalog.MEAL_TYPES, List.of(request.mealTypeCode()), "Unknown meal type.");
+		requireKnown(Catalog.DISH_TYPES, List.of(request.dishTypeCode()), "Unknown dish type.");
+		requireKnown(Catalog.DIET_TYPES, List.of(request.dietTypeCode()), "Unknown diet type.");
+
+		var ingredients = request.ingredients();
+		if (!repository.containsAllIngredients(ingredients.stream().map(RecipeRequest.Ingredient::ingredientId)
+				.toList())) {
+			throw badRequest("Unknown ingredient.");
+		}
+		if (ingredients.stream().anyMatch(ingredient -> ingredient.quantity() != null
+				&& (ingredient.unitCode() == null || ingredient.unitCode().isBlank()))) {
+			throw badRequest("Choose a unit for every ingredient amount.");
+		}
+		requireKnown(Catalog.MEASUREMENT_UNITS, ingredients.stream()
+				.filter(ingredient -> ingredient.quantity() != null)
+				.map(RecipeRequest.Ingredient::unitCode)
+				.toList(), "Unknown measurement unit.");
+
+		var steps = request.steps();
+		requireKnown(Catalog.PREPARATION_TYPES,
+				steps.stream().map(RecipeRequest.Step::preparationTypeCode).toList(),
+				"Unknown preparation type.");
+		for (int index = 0; index < steps.size(); index++) {
+			var step = steps.get(index);
+			if (step.durationMinutes() == null && !OPTIONAL_DURATION_TYPES.contains(step.preparationTypeCode())) {
+				throw badRequest("Step " + (index + 1) + " needs a duration.");
+			}
+			if (step.existingPhotos().size() + step.photoCount() > RecipeRequest.MAX_STEP_PHOTOS) {
+				throw badRequest("Add at most " + RecipeRequest.MAX_STEP_PHOTOS + " photos to step " + (index + 1)
+						+ ".");
+			}
+		}
+		if (steps.stream().mapToInt(RecipeRequest.Step::photoCount).sum() != files.stepPhotos().size()) {
+			throw badRequest("The step photos do not match the steps.");
+		}
+
+		if ((files.cover() == null) == (request.existingCover() == null)) {
+			throw badRequest("Add one cover photo.");
+		}
+		if (request.existingGallery().size() + files.gallery().size() > RecipeRequest.MAX_GALLERY_PHOTOS) {
+			throw badRequest("Add at most " + RecipeRequest.MAX_GALLERY_PHOTOS + " photos.");
+		}
+		if (Stream.of(files.video(), request.videoUrl(), request.existingVideo()).filter(video -> video != null)
+				.count() > 1) {
+			throw badRequest("Choose either a video file or a video link.");
+		}
+		if (!currentMedia.containsAll(existingMedia(request))) {
+			throw badRequest("Unknown recipe media.");
+		}
+	}
+
+	private static List<String> existingMedia(RecipeRequest request) {
+		List<String> paths = new ArrayList<>(request.existingGallery());
+		request.steps().forEach(step -> paths.addAll(step.existingPhotos()));
+		Stream.of(request.existingCover(), request.existingVideo()).filter(path -> path != null).forEach(paths::add);
+		return paths;
+	}
+
+	private void requireKnown(Catalog catalog, List<String> codes, String message) {
+		if (!repository.containsAll(catalog, codes)) {
+			throw badRequest(message);
+		}
+	}
+
+	/** Stores the new files, which are removed again if the transaction rolls back, and builds the recipe. */
+	private NewRecipe toNewRecipe(RecipeRequest request, RecipeFiles files) {
 		List<String> storedFiles = new ArrayList<>();
 		deleteFilesAfter(TransactionSynchronization.STATUS_ROLLED_BACK, storedFiles);
 
-		String coverPath = mediaPath(storedFiles, mediaStorage.saveImage(files.cover()));
-		List<String> galleryPaths = files.gallery().stream()
-				.map(photo -> mediaPath(storedFiles, mediaStorage.saveImage(photo)))
-				.toList();
+		String coverPath = files.cover() != null
+				? mediaPath(storedFiles, mediaStorage.saveImage(files.cover()))
+				: request.existingCover();
+		List<String> galleryPaths = new ArrayList<>(request.existingGallery());
+		files.gallery().forEach(photo -> galleryPaths.add(mediaPath(storedFiles, mediaStorage.saveImage(photo))));
 		String videoLocation = files.video() != null
 				? mediaPath(storedFiles, mediaStorage.saveVideo(files.video()))
-				: blankToNull(request.videoUrl());
+				: request.existingVideo() != null ? request.existingVideo() : blankToNull(request.videoUrl());
 
 		List<NewStep> steps = new ArrayList<>();
 		int nextStepPhoto = 0;
-		for (CreateRecipeRequest.Step step : request.steps()) {
-			List<String> photoPaths = new ArrayList<>();
+		for (RecipeRequest.Step step : request.steps()) {
+			List<String> photoPaths = new ArrayList<>(step.existingPhotos());
 			for (int photo = 0; photo < step.photoCount(); photo++) {
 				photoPaths.add(mediaPath(storedFiles, mediaStorage.saveImage(files.stepPhotos().get(nextStepPhoto++))));
 			}
@@ -90,74 +205,22 @@ public class RecipeManagementServiceImpl implements RecipeManagementService {
 						ingredient.quantity() == null ? null : ingredient.unitCode(), blankToNull(ingredient.notes())))
 				.toList();
 
-		long recipeId = repository.insert(authorId, new NewRecipe(request.title().strip(), request.mealTypeCode(),
-				request.dishTypeCode(), request.dietTypeCode(), request.servings(), request.totalMinutes(), coverPath,
-				galleryPaths, videoLocation, blankToNull(request.story()), originLocation(request), ingredients,
-				steps));
-		return recipeRepository.findSummaryById(recipeId).map(RecipeSummary::card).orElseThrow();
+		return new NewRecipe(request.title().strip(), request.mealTypeCode(), request.dishTypeCode(),
+				request.dietTypeCode(), request.servings(), request.totalMinutes(), coverPath, galleryPaths,
+				videoLocation, blankToNull(request.story()), originLocation(request), ingredients, steps);
 	}
 
-	@Transactional
-	@Override
-	public void deleteRecipe(long authorId, long recipeId) {
-		List<String> fileNames = repository.deleteOwnRecipe(recipeId, authorId)
-				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Recipe not found."))
-				.stream()
-				.filter(path -> path.startsWith(MEDIA_PATH_PREFIX))
-				.map(path -> path.substring(MEDIA_PATH_PREFIX.length()))
-				.toList();
-		deleteFilesAfter(TransactionSynchronization.STATUS_COMMITTED, fileNames);
+	private static Set<String> mediaPaths(NewRecipe recipe) {
+		Set<String> paths = new HashSet<>(recipe.imagePaths());
+		recipe.steps().forEach(step -> paths.addAll(step.imagePaths()));
+		paths.add(recipe.coverImagePath());
+		if (recipe.videoLocation() != null) {
+			paths.add(recipe.videoLocation());
+		}
+		return paths;
 	}
 
-	/** Checks everything the database would reject, before any file is stored. */
-	private void validate(CreateRecipeRequest request, RecipeFiles files) {
-		requireKnown(Catalog.MEAL_TYPES, List.of(request.mealTypeCode()), "Unknown meal type.");
-		requireKnown(Catalog.DISH_TYPES, List.of(request.dishTypeCode()), "Unknown dish type.");
-		requireKnown(Catalog.DIET_TYPES, List.of(request.dietTypeCode()), "Unknown diet type.");
-
-		var ingredients = request.ingredients();
-		if (!repository.containsAllIngredients(ingredients.stream().map(CreateRecipeRequest.Ingredient::ingredientId)
-				.toList())) {
-			throw badRequest("Unknown ingredient.");
-		}
-		if (ingredients.stream().anyMatch(ingredient -> ingredient.quantity() != null
-				&& (ingredient.unitCode() == null || ingredient.unitCode().isBlank()))) {
-			throw badRequest("Choose a unit for every ingredient amount.");
-		}
-		requireKnown(Catalog.MEASUREMENT_UNITS, ingredients.stream()
-				.filter(ingredient -> ingredient.quantity() != null)
-				.map(CreateRecipeRequest.Ingredient::unitCode)
-				.toList(), "Unknown measurement unit.");
-
-		var steps = request.steps();
-		requireKnown(Catalog.PREPARATION_TYPES,
-				steps.stream().map(CreateRecipeRequest.Step::preparationTypeCode).toList(),
-				"Unknown preparation type.");
-		for (int index = 0; index < steps.size(); index++) {
-			var step = steps.get(index);
-			if (step.durationMinutes() == null && !OPTIONAL_DURATION_TYPES.contains(step.preparationTypeCode())) {
-				throw badRequest("Step " + (index + 1) + " needs a duration.");
-			}
-		}
-
-		if (steps.stream().mapToInt(CreateRecipeRequest.Step::photoCount).sum() != files.stepPhotos().size()) {
-			throw badRequest("The step photos do not match the steps.");
-		}
-		if (files.gallery().size() > MAX_GALLERY_PHOTOS) {
-			throw badRequest("Add at most " + MAX_GALLERY_PHOTOS + " photos.");
-		}
-		if (files.video() != null && request.videoUrl() != null) {
-			throw badRequest("Choose either a video file or a video link.");
-		}
-	}
-
-	private void requireKnown(Catalog catalog, List<String> codes, String message) {
-		if (!repository.containsAll(catalog, codes)) {
-			throw badRequest(message);
-		}
-	}
-
-	private Long originLocation(CreateRecipeRequest request) {
+	private Long originLocation(RecipeRequest request) {
 		String country = blankToNull(request.country());
 		String region = blankToNull(request.region());
 		String city = blankToNull(request.city());
@@ -167,9 +230,21 @@ public class RecipeManagementServiceImpl implements RecipeManagementService {
 		return repository.findOrCreateLocation(country, region, city);
 	}
 
+	private RecipeCard card(long recipeId) {
+		return recipeRepository.findSummaryById(recipeId).map(RecipeSummary::card).orElseThrow();
+	}
+
 	private static String mediaPath(List<String> storedFiles, String fileName) {
 		storedFiles.add(fileName);
 		return MEDIA_PATH_PREFIX + fileName;
+	}
+
+	/** Returns the names of uploaded files among the paths; seeded images and video links are not files. */
+	private static List<String> storedFileNames(Collection<String> paths) {
+		return paths.stream()
+				.filter(path -> path.startsWith(MEDIA_PATH_PREFIX))
+				.map(path -> path.substring(MEDIA_PATH_PREFIX.length()))
+				.toList();
 	}
 
 	/** Files are not part of the database transaction, so they are removed once its outcome is known. */
@@ -194,6 +269,10 @@ public class RecipeManagementServiceImpl implements RecipeManagementService {
 
 	private static String blankToNull(String value) {
 		return value == null || value.isBlank() ? null : value.strip();
+	}
+
+	private ResponseStatusException notFound() {
+		return new ResponseStatusException(HttpStatus.NOT_FOUND, "Recipe not found.");
 	}
 
 	private static ResponseStatusException badRequest(String message) {

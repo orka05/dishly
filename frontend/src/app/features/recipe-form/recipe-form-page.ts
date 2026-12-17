@@ -1,11 +1,12 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { finalize, map } from 'rxjs';
 
 import { SiteNavigation } from '../../layout/site-navigation/site-navigation';
-import { createRecipeForm } from './recipe-form';
+import { ConfirmDialog } from '../../shared/components/confirm-dialog/confirm-dialog';
+import { createRecipeForm, fillRecipeForm } from './recipe-form';
 import { RecipeFormApi } from './recipe-form-api';
 import { CatalogOption } from './recipe-form.models';
 import { RecipePreview, RecipePreviewData } from './recipe-preview/recipe-preview';
@@ -47,7 +48,7 @@ function optionName(options: CatalogOption[], code: string): string | undefined 
   return options.find((option) => option.code === code)?.name;
 }
 
-/** `/recipes/new`: a multi-step form for publishing a new recipe. */
+/** `/recipes/new` and `/recipes/:id/edit`: a multi-step form for publishing or editing a recipe. */
 @Component({
   selector: 'app-recipe-form-page',
   imports: [
@@ -58,20 +59,42 @@ function optionName(options: CatalogOption[], code: string): string | undefined 
     IngredientsStep,
     PreparationStep,
     MediaStep,
+    ConfirmDialog,
   ],
   templateUrl: './recipe-form-page.html',
   styleUrl: './recipe-form-page.css',
 })
 export class RecipeFormPage {
+  /** Route parameter; set when an existing recipe is edited on `/recipes/:id/edit`. */
+  readonly id = input<string>();
+
   private readonly api = inject(RecipeFormApi);
   private readonly router = inject(Router);
 
   protected readonly options = rxResource({ stream: () => this.api.getOptions() });
+  protected readonly recipe = rxResource({
+    params: () => this.id(),
+    stream: ({ params: id }) => this.api.getRecipe(id),
+  });
+  /** The form is shown once everything it needs is loaded. */
+  protected readonly ready = computed(
+    () => this.options.hasValue() && (!this.id() || this.recipe.hasValue()),
+  );
+  protected readonly loadError = computed(() => {
+    const error = (this.options.error() ?? this.recipe.error()) as HttpErrorResponse | undefined;
+    if (!error) {
+      return null;
+    }
+    return error.status === 404
+      ? 'This recipe does not exist or is not yours.'
+      : 'The recipe form could not be loaded.';
+  });
   protected readonly form = createRecipeForm();
   protected readonly steps = STEPS;
   protected readonly current = signal(0);
   protected readonly submitting = signal(false);
   protected readonly submitError = signal<string | null>(null);
+  private readonly confirmEdit = viewChild.required<ConfirmDialog>('confirmEdit');
   /** Steps the user already left or tried to complete; their errors are shown in the stepper. */
   private readonly checkedSteps = signal<ReadonlySet<number>>(new Set());
 
@@ -130,6 +153,17 @@ export class RecipeFormPage {
     };
   });
 
+  constructor() {
+    // An edited recipe fills the form once both the recipe and the form options have loaded.
+    effect(() => {
+      if (this.recipe.hasValue() && this.options.hasValue()) {
+        const recipe = this.recipe.value();
+        const options = this.options.value();
+        untracked(() => fillRecipeForm(this.form, recipe, options));
+      }
+    });
+  }
+
   protected goTo(index: number): void {
     this.check([this.current()]);
     this.current.set(index);
@@ -142,7 +176,7 @@ export class RecipeFormPage {
     }
   }
 
-  protected publish(): void {
+  protected submit(): void {
     if (this.submitting()) {
       return;
     }
@@ -150,15 +184,28 @@ export class RecipeFormPage {
       this.goTo(STEPS.findIndex(({ key }) => this.form.controls[key].invalid));
       return;
     }
+    if (this.id()) {
+      this.confirmEdit().open();
+    } else {
+      this.save();
+    }
+  }
+
+  /** Publishes a new recipe or, after the user confirmed it, saves the changes to the edited one. */
+  protected save(): void {
+    const id = this.id();
+    const value = this.form.getRawValue();
     this.submitting.set(true);
     this.submitError.set(null);
-    this.api
-      .create(this.form.getRawValue())
+    (id ? this.api.update(id, value) : this.api.create(value))
       .pipe(finalize(() => this.submitting.set(false)))
       .subscribe({
         next: () => this.router.navigateByUrl('/profile'),
         error: (error: HttpErrorResponse) =>
-          this.submitError.set(error.error?.detail ?? 'The recipe could not be published. Try again.'),
+          this.submitError.set(
+            error.error?.detail ??
+              (id ? 'The recipe could not be saved.' : 'The recipe could not be published.') + ' Try again.',
+          ),
       });
   }
 

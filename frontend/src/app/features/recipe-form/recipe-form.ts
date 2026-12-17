@@ -8,7 +8,8 @@ import {
   Validators,
 } from '@angular/forms';
 
-import { IngredientOption } from './recipe-form.models';
+import { MediaSource } from '../../shared/components/file-preview/file-preview';
+import { RecipeFormOptions, RecipeRequest } from './recipe-form.models';
 
 export const IMAGE_TYPES = 'image/jpeg,image/png,image/webp';
 export const VIDEO_TYPES = 'video/mp4,video/webm,video/quicktime';
@@ -43,16 +44,16 @@ function text(validators: ValidatorFn[] = []): FormControl<string> {
   return new FormControl('', { nonNullable: true, validators });
 }
 
-function files(): FormControl<File[]> {
-  return new FormControl<File[]>([], { nonNullable: true });
+function media(): FormControl<MediaSource[]> {
+  return new FormControl<MediaSource[]>([], { nonNullable: true });
 }
 
-export function createIngredientRow(ingredient: IngredientOption) {
+export function createIngredientRow(ingredientId: number, unitCode: string) {
   return new FormGroup({
-    ingredientId: new FormControl(ingredient.id, { nonNullable: true }),
+    ingredientId: new FormControl(ingredientId, { nonNullable: true }),
     // Optional so ingredients like "salt to taste" need no amount.
     quantity: new FormControl<number | null>(null, positive),
-    unitCode: new FormControl(ingredient.defaultUnitCode, {
+    unitCode: new FormControl(unitCode, {
       nonNullable: true,
       validators: Validators.required,
     }),
@@ -71,7 +72,7 @@ export function createPreparationStep() {
         Validators.min(1),
         Validators.max(MAX_MINUTES),
       ]),
-      photos: files(),
+      photos: media(),
     },
     { validators: durationRequired },
   );
@@ -100,10 +101,10 @@ export function createRecipeForm() {
     ingredients: new FormArray<IngredientRow>([], Validators.required),
     steps: new FormArray([createPreparationStep()], Validators.required),
     media: new FormGroup({
-      cover: new FormControl<File | null>(null, Validators.required),
-      gallery: files(),
+      cover: new FormControl<MediaSource | null>(null, Validators.required),
+      gallery: media(),
       videoSource: new FormControl<'file' | 'link'>('file', { nonNullable: true }),
-      videoFile: new FormControl<File | null>(null),
+      videoFile: new FormControl<MediaSource | null>(null),
       videoUrl: text([Validators.maxLength(URL_MAX_LENGTH), Validators.pattern(/^https?:\/\/\S+$/)]),
       country: text([Validators.maxLength(SHORT_TEXT_MAX_LENGTH)]),
       region: text([Validators.maxLength(SHORT_TEXT_MAX_LENGTH)]),
@@ -117,6 +118,53 @@ export type RecipeForm = ReturnType<typeof createRecipeForm>;
 export type RecipeFormValue = ReturnType<RecipeForm['getRawValue']>;
 export type IngredientRow = ReturnType<typeof createIngredientRow>;
 export type PreparationStepGroup = ReturnType<typeof createPreparationStep>;
+
+/** Fills the form with a saved recipe; its stored photos and video stay as paths. */
+export function fillRecipeForm(form: RecipeForm, recipe: RecipeRequest, options: RecipeFormOptions): void {
+  const { basics, ingredients, steps, media } = form.controls;
+  basics.setValue({
+    title: recipe.title,
+    mealType: recipe.mealTypeCode,
+    dishType: recipe.dishTypeCode,
+    dietType: recipe.dietTypeCode,
+    servings: recipe.servings,
+    totalMinutes: recipe.totalMinutes,
+  });
+
+  const defaultUnits = new Map(options.ingredients.map(({ id, defaultUnitCode }) => [id, defaultUnitCode]));
+  ingredients.clear();
+  for (const ingredient of recipe.ingredients) {
+    const unit = ingredient.unitCode ?? defaultUnits.get(ingredient.ingredientId) ?? options.units[0]?.code ?? '';
+    const row = createIngredientRow(ingredient.ingredientId, unit);
+    row.patchValue({ quantity: ingredient.quantity, notes: ingredient.notes ?? '' });
+    ingredients.push(row);
+  }
+
+  steps.clear();
+  for (const step of recipe.steps) {
+    const group = createPreparationStep();
+    group.setValue({
+      title: step.title ?? '',
+      instructions: step.instructions,
+      preparationType: step.preparationTypeCode,
+      durationMinutes: step.durationMinutes,
+      photos: step.existingPhotos,
+    });
+    steps.push(group);
+  }
+
+  media.setValue({
+    cover: recipe.existingCover,
+    gallery: recipe.existingGallery,
+    videoSource: recipe.videoUrl ? 'link' : 'file',
+    videoFile: recipe.existingVideo,
+    videoUrl: recipe.videoUrl ?? '',
+    country: recipe.country ?? '',
+    region: recipe.region ?? '',
+    city: recipe.city ?? '',
+    story: recipe.story ?? '',
+  });
+}
 
 const MESSAGES: Record<string, (error: Record<string, number>) => string> = {
   required: () => 'This field is required.',

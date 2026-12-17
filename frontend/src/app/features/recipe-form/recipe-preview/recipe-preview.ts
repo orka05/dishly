@@ -1,10 +1,10 @@
 import { Component, input } from '@angular/core';
 
-import { FilePreview } from '../../../shared/components/file-preview/file-preview';
+import { FilePreview, MediaSource } from '../../../shared/components/file-preview/file-preview';
 
 export interface RecipePreviewData {
   title: string;
-  cover: File | null;
+  cover: MediaSource | null;
   tags: string[];
   totalMinutes: number | null;
   servings: number | null;

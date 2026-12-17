@@ -63,7 +63,7 @@ export class IngredientsStep {
   }
 
   protected add(ingredient: IngredientOption): void {
-    this.rows().push(createIngredientRow(ingredient));
+    this.rows().push(createIngredientRow(ingredient.id, ingredient.defaultUnitCode));
     this.search('');
   }
 

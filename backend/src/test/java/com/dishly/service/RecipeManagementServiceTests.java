@@ -24,9 +24,9 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-import com.dishly.dto.CreateRecipeRequest;
-import com.dishly.dto.CreateRecipeRequest.Ingredient;
-import com.dishly.dto.CreateRecipeRequest.Step;
+import com.dishly.dto.RecipeRequest;
+import com.dishly.dto.RecipeRequest.Ingredient;
+import com.dishly.dto.RecipeRequest.Step;
 import com.dishly.dto.RecipeCard;
 import com.dishly.service.RecipeManagementService.RecipeFiles;
 
@@ -56,8 +56,8 @@ class RecipeManagementServiceTests {
 		var request = request(
 				List.of(new Ingredient(flour, new BigDecimal("250"), unit(), " sifted "),
 						new Ingredient(salt, null, unit(), " ")),
-				List.of(new Step("Mix", "Mix everything.", "NO_HEAT", null, 1),
-						new Step(" ", "Bake it.", "BAKE", 25, 0)));
+				List.of(new Step("Mix", "Mix everything.", "NO_HEAT", null, 1, null),
+						new Step(" ", "Bake it.", "BAKE", 25, 0, null)));
 
 		RecipeCard card = recipes.createRecipe(authorId, request,
 				new RecipeFiles(image(), List.of(image()), List.of(image()), null));
@@ -89,7 +89,7 @@ class RecipeManagementServiceTests {
 	void cookedStepsNeedADurationAndNothingIsStoredWhenRejected() throws IOException {
 		long authorId = createUser();
 		var request = request(List.of(new Ingredient(createIngredient(), null, null, null)),
-				List.of(new Step(null, "Bake it.", "BAKE", null, 0)));
+				List.of(new Step(null, "Bake it.", "BAKE", null, 0, null)));
 
 		assertBadRequest(() -> recipes.createRecipe(authorId, request, new RecipeFiles(image(), null, null, null)));
 		assertThat(storedFiles()).isEmpty();
@@ -99,7 +99,7 @@ class RecipeManagementServiceTests {
 	void unknownIngredientIsRejected() {
 		long authorId = createUser();
 		var request = request(List.of(new Ingredient(-1L, null, null, null)),
-				List.of(new Step(null, "Serve.", "NO_HEAT", null, 0)));
+				List.of(new Step(null, "Serve.", "NO_HEAT", null, 0, null)));
 
 		assertBadRequest(() -> recipes.createRecipe(authorId, request, new RecipeFiles(image(), null, null, null)));
 	}
@@ -112,7 +112,7 @@ class RecipeManagementServiceTests {
 				RETURNING id
 				""").query(Long.class).single();
 		var request = request(List.of(new Ingredient(createIngredient(), null, null, null)),
-				List.of(new Step(null, "Serve.", "NO_HEAT", null, 0)));
+				List.of(new Step(null, "Serve.", "NO_HEAT", null, 0, null)));
 
 		long recipeId = recipes.createRecipe(createUser(), request, new RecipeFiles(image(), null, null, null)).id();
 
@@ -121,11 +121,61 @@ class RecipeManagementServiceTests {
 	}
 
 	@Test
+	void editingReplacesTheRecipeAndKeepsTheListedMedia() {
+		long authorId = createUser();
+		var original = request(List.of(new Ingredient(createIngredient(), null, null, null)),
+				List.of(new Step("Mix", "Mix everything.", "NO_HEAT", null, 1, null)));
+		long recipeId = recipes.createRecipe(authorId, original,
+				new RecipeFiles(image(), List.of(image()), List.of(image()), null)).id();
+		RecipeRequest editable = recipes.getEditableRecipe(authorId, recipeId);
+		assertThat(editable.existingGallery()).hasSize(1);
+		assertThat(editable.steps().getFirst().existingPhotos()).hasSize(1);
+
+		long newIngredient = createIngredient();
+		var edited = new RecipeRequest("Edited title", editable.mealTypeCode(), editable.dishTypeCode(),
+				editable.dietTypeCode(), 2, 15, List.of(new Ingredient(newIngredient, null, null, null)),
+				List.of(new Step(null, "Serve.", "NO_HEAT", null, 0, editable.steps().getFirst().existingPhotos()),
+						new Step(null, "Bake it.", "BAKE", 20, 0, null)),
+				null, null, null, null, null, editable.existingCover(), List.of(), null);
+
+		RecipeCard card = recipes.updateRecipe(authorId, recipeId, edited, new RecipeFiles(null, null, null, null));
+
+		assertThat(card.title()).isEqualTo("Edited title");
+		assertThat(card.coverImagePath()).isEqualTo(editable.existingCover());
+		RecipeRequest saved = recipes.getEditableRecipe(authorId, recipeId);
+		assertThat(saved.ingredients()).extracting(Ingredient::ingredientId).containsExactly(newIngredient);
+		assertThat(saved.steps()).extracting(Step::instructions).containsExactly("Serve.", "Bake it.");
+		assertThat(saved.steps().getFirst().existingPhotos()).isEqualTo(editable.steps().getFirst().existingPhotos());
+		assertThat(saved.existingGallery()).isEmpty();
+		assertThat(saved.city()).isNull();
+	}
+
+	@Test
+	void onlyTheAuthorCanEditARecipeAndOnlyWithItsOwnMedia() {
+		long authorId = createUser();
+		var request = request(List.of(new Ingredient(createIngredient(), null, null, null)),
+				List.of(new Step(null, "Serve.", "NO_HEAT", null, 0, null)));
+		long recipeId = recipes.createRecipe(authorId, request, new RecipeFiles(image(), null, null, null)).id();
+		long otherRecipeId = recipes.createRecipe(authorId, request, new RecipeFiles(image(), null, null, null)).id();
+		String otherCover = recipes.getEditableRecipe(authorId, otherRecipeId).existingCover();
+		var withOtherCover = new RecipeRequest("Title", request.mealTypeCode(), request.dishTypeCode(),
+				request.dietTypeCode(), 1, 10, request.ingredients(), request.steps(), null, null, null, null, null,
+				otherCover, null, null);
+
+		assertThatThrownBy(() -> recipes.updateRecipe(createUser(), recipeId, withOtherCover,
+				new RecipeFiles(image(), null, null, null)))
+				.isInstanceOfSatisfying(ResponseStatusException.class,
+						error -> assertThat(error.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
+		assertBadRequest(() -> recipes.updateRecipe(authorId, recipeId, withOtherCover,
+				new RecipeFiles(null, null, null, null)));
+	}
+
+	@Test
 	void onlyTheAuthorCanDeleteARecipe() {
 		long authorId = createUser();
 		long otherUserId = createUser();
 		var request = request(List.of(new Ingredient(createIngredient(), null, null, null)),
-				List.of(new Step(null, "Serve.", "NO_HEAT", null, 0)));
+				List.of(new Step(null, "Serve.", "NO_HEAT", null, 0, null)));
 		long recipeId = recipes.createRecipe(authorId, request, new RecipeFiles(image(), null, null, null)).id();
 
 		assertThatThrownBy(() -> recipes.deleteRecipe(otherUserId, recipeId))
@@ -152,9 +202,10 @@ class RecipeManagementServiceTests {
 				.singleElement().satisfies(ingredient -> assertThat(ingredient.allergens()).containsExactly(allergen));
 	}
 
-	private CreateRecipeRequest request(List<Ingredient> ingredients, List<Step> steps) {
-		return new CreateRecipeRequest(" Test pancakes ", catalogCode("meal_types"), catalogCode("dish_types"),
-				catalogCode("diet_types"), 4, 30, ingredients, steps, null, null, null, " Test town ", null);
+	private RecipeRequest request(List<Ingredient> ingredients, List<Step> steps) {
+		return new RecipeRequest(" Test pancakes ", catalogCode("meal_types"), catalogCode("dish_types"),
+				catalogCode("diet_types"), 4, 30, ingredients, steps, null, null, null, " Test town ", null, null,
+				null, null);
 	}
 
 	private String unit() {

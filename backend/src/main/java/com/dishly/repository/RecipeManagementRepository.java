@@ -4,9 +4,11 @@ import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import com.dishly.dto.CatalogEntry;
 import com.dishly.dto.RecipeFormOptions.IngredientOption;
+import com.dishly.dto.RecipeRequest;
 
 /** Writes recipes created by users and reads the lists the recipe form refers to. */
 public interface RecipeManagementRepository {
@@ -47,6 +49,18 @@ public interface RecipeManagementRepository {
 
 	/** Inserts a recipe with its ingredients, steps and photos and returns its ID. */
 	long insert(long authorId, NewRecipe recipe);
+
+	/** Replaces the data, ingredients, steps and photos of an existing recipe. */
+	void update(long recipeId, NewRecipe recipe);
+
+	/** Returns the author's recipe as form data, with its media as {@code existing...} paths. */
+	Optional<RecipeRequest> findEditable(long recipeId, long authorId);
+
+	/**
+	 * Locks the author's recipe until the transaction ends and returns the paths of all its media, or empty if the
+	 * author has no such recipe.
+	 */
+	Optional<Set<String>> lockMedia(long recipeId, long authorId);
 
 	/** Deletes the author's recipe and returns the paths of its media, or empty if nothing was deleted. */
 	Optional<List<String>> deleteOwnRecipe(long recipeId, long authorId);
