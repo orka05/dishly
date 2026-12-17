@@ -2,8 +2,10 @@ package com.dishly.repository.impl;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.BiFunction;
 import java.util.stream.IntStream;
 
@@ -12,6 +14,7 @@ import org.springframework.stereotype.Repository;
 
 import com.dishly.dto.CatalogEntry;
 import com.dishly.dto.RecipeFormOptions.IngredientOption;
+import com.dishly.dto.RecipeRequest;
 import com.dishly.repository.RecipeManagementRepository;
 
 @Repository
@@ -95,7 +98,29 @@ public class RecipeManagementRepositoryImpl implements RecipeManagementRepositor
 				""", Long.class, authorId, recipe.title(), recipe.mealTypeCode(), recipe.dishTypeCode(),
 				recipe.dietTypeCode(), recipe.servings(), recipe.totalMinutes(), recipe.coverImagePath(),
 				recipe.videoLocation(), recipe.story(), recipe.originLocationId());
+		insertContents(recipeId, recipe);
+		return recipeId;
+	}
 
+	@Override
+	public void update(long recipeId, NewRecipe recipe) {
+		jdbcTemplate.update("""
+				UPDATE recipes
+				SET title = ?, meal_type_code = ?, dish_type_code = ?, diet_type_code = ?, servings = ?,
+				    total_minutes = ?, cover_image_path = ?, video_location = ?, story = ?, origin_location_id = ?
+				WHERE id = ?
+				""", recipe.title(), recipe.mealTypeCode(), recipe.dishTypeCode(), recipe.dietTypeCode(),
+				recipe.servings(), recipe.totalMinutes(), recipe.coverImagePath(), recipe.videoLocation(),
+				recipe.story(), recipe.originLocationId(), recipeId);
+		// Deleting the steps also deletes their photos.
+		jdbcTemplate.update("DELETE FROM recipe_images WHERE recipe_id = ?", recipeId);
+		jdbcTemplate.update("DELETE FROM recipe_steps WHERE recipe_id = ?", recipeId);
+		jdbcTemplate.update("DELETE FROM recipe_ingredients WHERE recipe_id = ?", recipeId);
+		insertContents(recipeId, recipe);
+	}
+
+	/** Inserts the ingredients, steps and photos of a recipe, numbering them from 1 in the given order. */
+	private void insertContents(long recipeId, NewRecipe recipe) {
 		batchInsert("""
 				INSERT INTO recipe_ingredients (recipe_id, position, ingredient_id, quantity, unit_code, notes)
 				VALUES (?, ?, ?, ?, ?, ?)
@@ -124,7 +149,85 @@ public class RecipeManagementRepositoryImpl implements RecipeManagementRepositor
 
 		batchInsert("INSERT INTO recipe_images (recipe_id, position, image_path) VALUES (?, ?, ?)",
 				positioned(recipe.imagePaths(), (path, position) -> new Object[] { recipeId, position, path }));
-		return recipeId;
+	}
+
+	@Override
+	public Optional<RecipeRequest> findEditable(long recipeId, long authorId) {
+		return jdbcTemplate.query("""
+				SELECT recipe.title, recipe.meal_type_code, recipe.dish_type_code, recipe.diet_type_code,
+				       recipe.servings, recipe.total_minutes, recipe.cover_image_path, recipe.video_location,
+				       recipe.story, origin.country, origin.region, origin.city
+				FROM recipes recipe
+				LEFT JOIN locations origin ON origin.id = recipe.origin_location_id
+				WHERE recipe.id = ? AND recipe.author_id = ?
+				""", (row, index) -> new RecipeRequest(
+						row.getString("title"),
+						row.getString("meal_type_code"),
+						row.getString("dish_type_code"),
+						row.getString("diet_type_code"),
+						row.getInt("servings"),
+						row.getInt("total_minutes"),
+						findEditableIngredients(recipeId),
+						findEditableSteps(recipeId),
+						null,
+						row.getString("country"),
+						row.getString("region"),
+						row.getString("city"),
+						row.getString("story"),
+						row.getString("cover_image_path"),
+						jdbcTemplate.queryForList(
+								"SELECT image_path FROM recipe_images WHERE recipe_id = ? ORDER BY position",
+								String.class, recipeId),
+						// The service tells uploaded videos apart from video links.
+						row.getString("video_location")), recipeId, authorId).stream().findFirst();
+	}
+
+	private List<RecipeRequest.Ingredient> findEditableIngredients(long recipeId) {
+		return jdbcTemplate.query("""
+				SELECT ingredient_id, quantity, unit_code, notes
+				FROM recipe_ingredients
+				WHERE recipe_id = ?
+				ORDER BY position
+				""", (row, index) -> new RecipeRequest.Ingredient(
+						row.getLong("ingredient_id"),
+						row.getBigDecimal("quantity"),
+						row.getString("unit_code"),
+						row.getString("notes")), recipeId);
+	}
+
+	private List<RecipeRequest.Step> findEditableSteps(long recipeId) {
+		return jdbcTemplate.query("""
+				SELECT step.title, step.instructions, step.preparation_type_code, step.duration_minutes,
+				       coalesce(array_agg(image.image_path ORDER BY image.position)
+				                FILTER (WHERE image.image_path IS NOT NULL), '{}') AS photos
+				FROM recipe_steps step
+				LEFT JOIN recipe_step_images image
+				       ON image.recipe_id = step.recipe_id AND image.step_position = step.position
+				WHERE step.recipe_id = ?
+				GROUP BY step.recipe_id, step.position
+				ORDER BY step.position
+				""", (row, index) -> new RecipeRequest.Step(
+						row.getString("title"),
+						row.getString("instructions"),
+						row.getString("preparation_type_code"),
+						row.getObject("duration_minutes", Integer.class),
+						0,
+						List.of((String[]) row.getArray("photos").getArray())), recipeId);
+	}
+
+	@Override
+	public Optional<Set<String>> lockMedia(long recipeId, long authorId) {
+		boolean found = !jdbcTemplate.queryForList("SELECT id FROM recipes WHERE id = ? AND author_id = ? FOR UPDATE",
+				Long.class, recipeId, authorId).isEmpty();
+		if (!found) {
+			return Optional.empty();
+		}
+		return Optional.of(new HashSet<>(jdbcTemplate.queryForList("""
+				SELECT cover_image_path FROM recipes WHERE id = ?
+				UNION ALL SELECT video_location FROM recipes WHERE id = ? AND video_location IS NOT NULL
+				UNION ALL SELECT image_path FROM recipe_images WHERE recipe_id = ?
+				UNION ALL SELECT image_path FROM recipe_step_images WHERE recipe_id = ?
+				""", String.class, recipeId, recipeId, recipeId, recipeId)));
 	}
 
 	@Override

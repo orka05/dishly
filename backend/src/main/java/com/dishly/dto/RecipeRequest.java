@@ -14,8 +14,13 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
-/** Recipe data sent as the JSON part of the create request; files are sent as separate parts. */
-public record CreateRecipeRequest(
+/**
+ * Recipe data of the recipe form. It is the JSON part of the create and update requests, whose new files are sent
+ * as separate parts, and the response that fills the form when a recipe is edited.
+ *
+ * <p>The {@code existing...} fields refer to media the recipe already has; media that are not listed are removed.
+ */
+public record RecipeRequest(
 		@NotBlank @Size(max = SHORT_TEXT) String title,
 		@NotBlank String mealTypeCode,
 		@NotBlank String dishTypeCode,
@@ -28,7 +33,10 @@ public record CreateRecipeRequest(
 		@Size(max = SHORT_TEXT) String country,
 		@Size(max = SHORT_TEXT) String region,
 		@Size(max = SHORT_TEXT) String city,
-		@Size(max = LONG_TEXT) String story) {
+		@Size(max = LONG_TEXT) String story,
+		String existingCover,
+		@Size(max = MAX_GALLERY_PHOTOS) List<@NotBlank String> existingGallery,
+		String existingVideo) {
 
 	public static final int SHORT_TEXT = 99;
 	public static final int LONG_TEXT = 3000;
@@ -36,7 +44,12 @@ public record CreateRecipeRequest(
 	public static final int MAX_SERVINGS = 99;
 	public static final int MAX_MINUTES = 999;
 	public static final int MAX_ITEMS = 50;
+	public static final int MAX_GALLERY_PHOTOS = 10;
 	public static final int MAX_STEP_PHOTOS = 5;
+
+	public RecipeRequest {
+		existingGallery = existingGallery == null ? List.of() : existingGallery;
+	}
 
 	/** Quantity and unit are optional so that ingredients like "salt to taste" need no amount. */
 	public record Ingredient(
@@ -45,11 +58,20 @@ public record CreateRecipeRequest(
 			String unitCode,
 			@Size(max = SHORT_TEXT) String notes) {}
 
-	/** {@code photoCount} tells how many of the uploaded step photos belong to this step, in order. */
+	/**
+	 * {@code photoCount} tells how many of the uploaded step photos belong to this step, in order; they are added
+	 * after the step's {@code existingPhotos}.
+	 */
 	public record Step(
 			@Size(max = SHORT_TEXT) String title,
 			@NotBlank @Size(max = LONG_TEXT) String instructions,
 			@NotBlank String preparationTypeCode,
 			@Min(1) @Max(MAX_MINUTES) Integer durationMinutes,
-			@Min(0) @Max(MAX_STEP_PHOTOS) int photoCount) {}
+			@Min(0) @Max(MAX_STEP_PHOTOS) int photoCount,
+			@Size(max = MAX_STEP_PHOTOS) List<@NotBlank String> existingPhotos) {
+
+		public Step {
+			existingPhotos = existingPhotos == null ? List.of() : existingPhotos;
+		}
+	}
 }
