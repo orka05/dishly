@@ -66,14 +66,13 @@
           <li app-meal-card [meal]="recipe">
             @if (isOwnProfile() && activeTab() === 'recipes') {
               <div class="card-actions">
-                <!-- TODO: Open the recipe form once it exists. -->
-                <button
-                  type="button"
+                <a
                   class="card-action"
+                  [routerLink]="['/recipes', recipe.id, 'edit']"
                   [attr.aria-label]="'Edit ' + recipe.title"
                 >
                   <span class="icon icon--edit" aria-hidden="true"></span>
-                </button>
+                </a>
                 <button
                   type="button"
                   class="card-action card-action--danger"

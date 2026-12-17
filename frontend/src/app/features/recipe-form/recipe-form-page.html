@@ -7,8 +7,13 @@
   </a>
 
   <header class="page-header">
-    <h1>New recipe</h1>
-    <p>Share a dish with the Dishly community. Fill in the four steps and publish it.</p>
+    @if (id()) {
+      <h1>Edit recipe</h1>
+      <p>Change any part of your recipe and save it. Leaving this page discards your changes.</p>
+    } @else {
+      <h1>New recipe</h1>
+      <p>Share a dish with the Dishly community. Fill in the four steps and publish it.</p>
+    }
   </header>
 
   <ol class="stepper" aria-label="Recipe form steps">
@@ -43,7 +48,7 @@
     }
   </ol>
 
-  @if (options.hasValue()) {
+  @if (ready() && options.hasValue()) {
     @let data = options.value();
     @let step = steps[current()];
     <div class="layout">
@@ -97,9 +102,13 @@
               type="button"
               class="btn btn-primary"
               [disabled]="submitting()"
-              (click)="publish()"
+              (click)="submit()"
             >
-              {{ submitting() ? 'Publishing...' : 'Publish recipe' }}
+              @if (id()) {
+                {{ submitting() ? 'Saving...' : 'Edit recipe' }}
+              } @else {
+                {{ submitting() ? 'Publishing...' : 'Publish recipe' }}
+              }
             </button>
           }
         </footer>
@@ -107,9 +116,17 @@
 
       <app-recipe-preview class="preview" [recipe]="preview()" />
     </div>
-  } @else if (options.isLoading()) {
-    <p class="status" role="status">Loading the recipe form...</p>
+  } @else if (loadError(); as message) {
+    <p class="status status--error" role="alert">{{ message }}</p>
   } @else {
-    <p class="status status--error" role="alert">The recipe form could not be loaded.</p>
+    <p class="status" role="status">Loading the recipe form...</p>
   }
 </main>
+
+<app-confirm-dialog
+  #confirmEdit
+  title="Edit recipe?"
+  message="Are you sure you want to save these changes to your recipe?"
+  confirmLabel="Edit recipe"
+  (confirmed)="save()"
+/>

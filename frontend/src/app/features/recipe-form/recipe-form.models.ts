@@ -24,8 +24,12 @@ export interface RecipeFormOptions {
   ingredients: IngredientOption[];
 }
 
-/** JSON part of the create request; photos and the video are sent as separate multipart parts. */
-export interface CreateRecipeRequest {
+/**
+ * Recipe data of the recipe form, the same shape as the backend's RecipeRequest. It is the JSON part of the create and
+ * update requests, whose new files are separate multipart parts, and the response that fills the form for editing.
+ * The `existing...` fields are paths of media the recipe already has; media that are not listed are removed.
+ */
+export interface RecipeRequest {
   title: string;
   mealTypeCode: string;
   dishTypeCode: string;
@@ -35,20 +39,24 @@ export interface CreateRecipeRequest {
   ingredients: {
     ingredientId: number;
     quantity: number | null;
-    unitCode: string;
-    notes: string;
+    unitCode: string | null;
+    notes: string | null;
   }[];
   steps: {
-    title: string;
+    title: string | null;
     instructions: string;
     preparationTypeCode: string;
     durationMinutes: number | null;
-    /** How many of the uploaded step photos belong to this step, in order. */
+    /** How many of the uploaded step photos belong to this step, in order, after its existing photos. */
     photoCount: number;
+    existingPhotos: string[];
   }[];
   videoUrl: string | null;
-  country: string;
-  region: string;
-  city: string;
-  story: string;
+  country: string | null;
+  region: string | null;
+  city: string | null;
+  story: string | null;
+  existingCover: string | null;
+  existingGallery: string[];
+  existingVideo: string | null;
 }
