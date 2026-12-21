@@ -29,7 +29,7 @@ class ContentReportTests {
 		long author = createUser();
 		long recipe = createRecipe(author);
 		var targets = reports.targets(recipe);
-		assertThat(targets).extracting(t -> t.kind()).containsExactlyInAnyOrder(Kind.values());
+		assertThat(targets).extracting(t -> t.kind()).containsExactlyInAnyOrder(Kind.RECIPE, Kind.PHOTO);
 		for (var target : targets) {
 			var report = reports.create(owner, new Submission(recipe, target.kind(), target.reference(), " reason "));
 			assertThat(report.reason()).isEqualTo("reason");
@@ -53,6 +53,24 @@ class ContentReportTests {
 			jdbc.sql("UPDATE content_reports SET status = ? WHERE id = ?").params(status, report.id()).update();
 			assertThatThrownBy(() -> reports.withdraw(owner, report.id())).isInstanceOf(ResponseStatusException.class);
 		}
+	}
+
+	@Test
+	void onlyCurrentPhotosOfOtherProfilesCanBeReported() {
+		long owner = createUser();
+		long reporter = createUser();
+		String name = jdbc.sql("SELECT username FROM app_users WHERE id = ?").param(owner).query(String.class).single();
+		var request = new ContentReportService.AvatarSubmission(name, "/api/users/avatars/test.png", "Spam");
+		assertThatThrownBy(() -> reports.reportAvatar(reporter, request)).isInstanceOf(ResponseStatusException.class);
+		jdbc.sql("UPDATE app_users SET avatar_path = 'test.png' WHERE id = ?").param(owner).update();
+		assertThatThrownBy(() -> reports.reportAvatar(owner, request)).isInstanceOf(ResponseStatusException.class);
+		var report = reports.reportAvatar(reporter, request);
+		assertThat(report.kind()).isEqualTo(Kind.AVATAR);
+		assertThat(report.targetTitle()).isEqualTo(name);
+		assertThat(reports.list(reporter)).containsExactly(report);
+		jdbc.sql("UPDATE app_users SET avatar_path = 'new.png' WHERE id = ?").param(owner).update();
+		assertThatThrownBy(() -> reports.reportAvatar(reporter, request)).isInstanceOf(ResponseStatusException.class);
+		assertThat(reports.withdraw(reporter, report.id()).status()).isEqualTo("WITHDRAWN");
 	}
 
 	private long createRecipe(long authorId) {

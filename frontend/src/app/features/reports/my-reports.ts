@@ -20,7 +20,7 @@ import { labels, Reports } from './reports';
       @for (item of items.value(); track item.id) {
         <article>
           <div class="options">
-            <strong>{{ labels[item.kind] }} · {{ item.recipeTitle }}</strong>
+            <strong>{{ labels[item.kind] }} · {{ item.targetTitle }}</strong>
             <span>{{ item.status | titlecase }}</span>
           </div>
           <small>{{ item.createdAt | date: 'medium' }}</small>

@@ -1,7 +1,9 @@
 import { AuthSession } from '../../core/services/auth-session';
-import { ReportContent } from '../reports/report-content';
+import { PhotoMenu } from '../reports/photo-menu';
+import { Reports } from '../reports/reports';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { DecimalPipe, Location } from '@angular/common';
-import { Component, computed, inject, input, viewChild } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { recipeNavigationState } from '../../core/recipe-navigation';
 import { FavoriteButton } from '../../shared/components/favorite-button/favorite-button';
@@ -11,14 +13,22 @@ import { SiteNavigation } from '../../layout/site-navigation/site-navigation';
 
 @Component({
   selector: 'app-recipe-page',
-  imports: [SiteNavigation, DecimalPipe, FavoriteButton, RouterLink, ReportContent],
+  imports: [SiteNavigation, DecimalPipe, FavoriteButton, RouterLink, PhotoMenu],
   templateUrl: './recipe-page.html',
   styleUrl: './recipe-page.css',
 })
 export class RecipePage {
-  protected readonly reportContent = viewChild(ReportContent);
-  protected readonly session = inject(AuthSession);
   readonly recipe = input.required<RecipePageData>();
+  protected readonly session = inject(AuthSession);
+  protected readonly reports = inject(Reports);
+  protected readonly image = recipeImageUrl;
+  protected readonly photos = rxResource({
+    params: () => {
+      const meal = this.recipe();
+      return typeof meal !== 'string' && this.session.user()?.role === 'USER' ? meal.id : undefined;
+    },
+    stream: ({ params }) => this.reports.targets(params),
+  });
   private readonly location = inject(Location);
   private readonly router = inject(Router);
   protected readonly imageUrl = computed(() => {

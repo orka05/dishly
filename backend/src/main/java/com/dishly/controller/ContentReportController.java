@@ -36,6 +36,12 @@ public class ContentReportController {
 		return reports.create(Long.parseLong(jwt.getSubject()), request);
 	}
 
+	@PostMapping("/avatar")
+	@ResponseStatus(HttpStatus.CREATED)
+	public Report reportAvatar(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody AvatarSubmission request) {
+		return reports.reportAvatar(Long.parseLong(jwt.getSubject()), request);
+	}
+
 	@PatchMapping("/{id}/withdraw")
 	public Report withdraw(@AuthenticationPrincipal Jwt jwt, @PathVariable long id) {
 		return reports.withdraw(Long.parseLong(jwt.getSubject()), id);

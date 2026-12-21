@@ -1,24 +1,3 @@
-@if (targets.error()) {
-  <button (click)="targets.reload()">Retry loading report options</button>
-} @else if (targets.value(); as items) {
-  <div class="options">
-    <button (click)="showPhotos.set(!showPhotos())" [attr.aria-expanded]="showPhotos()">
-      Report photo
-    </button>
-    <a routerLink="/my-reports">My reports</a>
-  </div>
-  @if (showPhotos()) {
-    <div class="options">
-      @for (item of items; track item.kind + item.reference) {
-        @if (item.kind === 'PHOTO') {
-          <button (click)="open(item)">
-            <img [src]="image(item.reference)" alt="Report this photo" />
-          </button>
-        }
-      }
-    </div>
-  }
-}
 @if (sent()) {
   <div class="confirmation" role="status">
     Report submitted. <a routerLink="/my-reports">My reports</a>
@@ -34,9 +13,16 @@
       </button>
     </header>
     <div class="preview">
-      <img [src]="image(item.kind === 'PHOTO' ? item.reference : recipe().coverImagePath)" alt="" />
+      <img
+        [src]="
+          item.kind === 'AVATAR'
+            ? item.reference
+            : image(item.kind === 'RECIPE' ? item.cover : item.reference)
+        "
+        alt=""
+      />
       <div>
-        <strong>{{ recipe().title }}</strong>
+        <strong>{{ item.title }}</strong>
         <small>{{ labels[item.kind] }}</small>
       </div>
     </div>

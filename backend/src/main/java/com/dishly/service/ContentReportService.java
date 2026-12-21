@@ -14,15 +14,16 @@ import jakarta.validation.constraints.Positive;
 
 @Service
 public class ContentReportService {
-	public enum Kind { RECIPE, PHOTO }
+	public enum Kind { RECIPE, PHOTO, AVATAR }
+	public record AvatarSubmission(@NotBlank String username, @NotBlank String reference, @NotBlank String reason) {}
 	public record Target(Kind kind, String reference) {}
 	public record Submission(@Positive long recipeId, @NotNull Kind kind, @NotBlank String reference,
 			@NotBlank String reason) {}
-	public record Report(long id, long recipeId, String recipeTitle, Kind kind, String reference,
+	public record Report(long id, Long recipeId, String targetTitle, Kind kind, String reference,
 			String reason, OffsetDateTime createdAt, String status) {}
 
 	private static final String FIELDS = """
-			id, recipe_id, recipe_title, target_type AS kind, target_ref AS reference,
+			id, recipe_id, target_title, target_type AS kind, target_ref AS reference,
 			reason, created_at, status
 			""";
 	// Shared by the picker and INSERT so a stale or unrelated target cannot be submitted.
@@ -57,7 +58,7 @@ public class ContentReportService {
 	public Report create(long userId, Submission request) {
 		return jdbc.sql("WITH targets AS (" + TARGETS + """
 				)
-				INSERT INTO content_reports (reporter_id, recipe_id, recipe_title, target_type, target_ref, reason)
+				INSERT INTO content_reports (reporter_id, recipe_id, target_title, target_type, target_ref, reason)
 				SELECT :user, r.id, r.title, t.kind, t.reference, :reason
 				FROM recipes r CROSS JOIN targets t
 				WHERE r.id = :recipe AND t.kind = :kind AND t.reference = :reference
@@ -67,6 +68,21 @@ public class ContentReportService {
 				.param("kind", request.kind().name()).param("reference", request.reference())
 				.param("reason", request.reason().strip()).query(Report.class).optional()
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Content unavailable."));
+	}
+
+	public Report reportAvatar(long userId, AvatarSubmission request) {
+		return jdbc.sql("""
+				INSERT INTO content_reports (reporter_id, profile_id, target_title, target_type, target_ref, reason)
+				SELECT :user, id, username, 'AVATAR', avatar_path, :reason FROM app_users
+				WHERE id <> :user AND username = :username AND role = 'USER' AND activated_at IS NOT NULL
+				  AND avatar_path IS NOT NULL
+				  AND btrim(avatar_path) <> '' AND concat(:prefix, avatar_path) = :reference
+				RETURNING
+				""" + FIELDS)
+				.param("user", userId).param("username", request.username())
+				.param("prefix", ProfileService.AVATAR_URL_PREFIX).param("reference", request.reference())
+				.param("reason", request.reason().strip()).query(Report.class).optional()
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Profile photo unavailable."));
 	}
 
 	public Report withdraw(long userId, long id) {
