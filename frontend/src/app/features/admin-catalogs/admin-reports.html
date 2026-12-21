@@ -101,28 +101,34 @@
           />
           Remove the reported {{ labels[item.kind].toLowerCase() }}
         </label>
-        <small
-          >{{
-            remove()
-              ? 'The reported content will no longer be visible.'
-              : 'The content will remain visible.'
-          }}
-          We’ll notify the reporter.</small
-        >
+        <small>
+          {{ remove() ? 'The content will be removed.' : 'The content will remain visible.' }}
+          We’ll notify the reporter and the content owner.
+        </small>
       } @else {
         <p>The content is already unavailable. We’ll notify the reporter.</p>
       }
-    } @else {
-      <label for="rejection">Reason for rejection *</label>
+    }
+    @if (needsMessage()) {
+      <label for="decision-message">
+        {{ accepting() ? 'Message to the content owner' : 'Reason for rejection' }} *
+      </label>
       <textarea
-        id="rejection"
+        id="decision-message"
+        [placeholder]="accepting() ? 'Explain what needs to be corrected.' : ''"
         #field
         required
         [disabled]="saving()"
         [value]="reason()"
         (input)="reason.set(field.value)"
       ></textarea>
-      <small>The reporter will see this reason in their notifications.</small>
+      <small>
+        {{
+          accepting()
+            ? 'Only the owner will receive these instructions.'
+            : 'The reporter will see this reason in their notifications.'
+        }}
+      </small>
     }
     @if (error()) {
       <p role="alert">{{ error() }}</p>
@@ -132,7 +138,7 @@
       <button
         class="primary"
         [class.danger]="accepting() && remove()"
-        [disabled]="saving() || (!accepting() && !reason().trim())"
+        [disabled]="!canSubmit()"
         (click)="submit()"
       >
         {{ accepting() ? (remove() ? 'Accept & remove' : 'Accept & notify') : 'Reject & notify' }}

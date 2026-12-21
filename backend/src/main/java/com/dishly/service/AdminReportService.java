@@ -82,14 +82,46 @@ public class AdminReportService {
 				""").params(decision.status().name(), admin, rejected ? reason : null, decision.remove(), id)
 				.query(Pending.class).optional().orElseThrow(AdminReportService::conflict);
 
-		if (decision.remove()) remove(pending);
+		if (!rejected) handleAccepted(id, pending, decision.remove(), reason);
 		String result = rejected ? "rejected. Reason: " + reason
 				: decision.remove() ? "accepted. The reported content was removed." : "accepted.";
 		notifications.notifyUser(pending.reporterId(), "REPORT_DECISION",
 				"Your report for “" + pending.title() + "” was " + result, "/profile?tab=reports&report=" + id);
 	}
 
-	private void remove(Pending target) {
+	private void handleAccepted(long id, Pending target, boolean remove, String instructions) {
+		// Lock the owner or recipe before checking the reported version and before any deletion.
+		boolean avatar = target.kind() == Kind.AVATAR;
+		var owner = avatar
+				? jdbc.sql("SELECT id FROM app_users WHERE id = ? AND avatar_path = ? FOR UPDATE")
+						.params(target.profileId(), target.reference()).query(Long.class).optional()
+				: jdbc.sql("SELECT author_id FROM recipes WHERE id = ? FOR UPDATE")
+						.param(target.recipeId()).query(Long.class).optional();
+		if (owner.isEmpty() || (target.kind() == Kind.PHOTO && get(id).image() == null)) {
+			// Already unavailable content can be closed without warning the owner about a replacement.
+			if (remove || !instructions.isBlank()) throw conflict();
+			return;
+		}
+		String subject = switch (target.kind()) {
+			case AVATAR -> "your profile photo";
+			case PHOTO -> "the photo in your recipe “" + target.title() + "”";
+			case RECIPE -> "your recipe “" + target.title() + "”";
+		};
+		String editLink = avatar ? "/profile" : "/recipes/" + target.recipeId() + "/edit";
+		if (remove) {
+			remove(target, owner.get());
+			notifications.notifyUser(owner.get(), "CONTENT_REMOVED", "An administrator removed " + subject + ".",
+					target.kind() == Kind.RECIPE ? null : editLink);
+		} else {
+			if (instructions.isBlank()) {
+				throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Explain what the owner needs to correct.");
+			}
+			notifications.notifyUser(owner.get(), "CONTENT_CORRECTION", "Please update " + subject + ". " + instructions,
+					editLink);
+		}
+	}
+
+	private void remove(Pending target, long author) {
 		if (target.kind() == Kind.AVATAR) {
 			int changed = jdbc.sql("UPDATE app_users SET avatar_path = NULL WHERE id = ? AND avatar_path = ?")
 					.params(target.profileId(), target.reference()).update();
@@ -98,8 +130,6 @@ public class AdminReportService {
 			return;
 		}
 		long recipe = target.recipeId();
-		long author = jdbc.sql("SELECT author_id FROM recipes WHERE id = ? FOR UPDATE").param(recipe)
-				.query(Long.class).optional().orElseThrow(AdminReportService::conflict);
 		if (target.kind() == Kind.RECIPE) {
 			recipes.deleteRecipe(author, recipe);
 			return;

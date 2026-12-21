@@ -42,7 +42,7 @@ export class ReportQueue {
     return this.http.patch<void>(endpoint + '/' + id, {
       status: accept ? 'ACCEPTED' : 'REJECTED',
       remove: accept && remove,
-      reason: accept ? null : reason.trim(),
+      reason: accept && remove ? null : reason.trim(),
     });
   }
 }
@@ -76,6 +76,12 @@ export class AdminReports {
   protected readonly remove = signal(false);
   protected readonly reason = signal('');
   protected readonly saving = signal(false);
+  protected readonly needsMessage = computed(
+    () => !this.accepting() || (!this.remove() && !!this.reviewing()?.image),
+  );
+  protected readonly canSubmit = computed(
+    () => !this.saving() && (!this.needsMessage() || !!this.reason().trim()),
+  );
   protected readonly message = signal('');
   protected readonly error = signal('');
 
@@ -98,14 +104,16 @@ export class AdminReports {
 
   protected submit(): void {
     const item = this.reviewing();
-    if (!item || this.saving() || (!this.accepting() && !this.reason().trim())) return;
+    if (!item || !this.canSubmit()) return;
     this.saving.set(true);
     this.error.set('');
     this.queue.decide(item.id, this.accepting(), this.remove(), this.reason()).subscribe({
       next: () => {
         this.message.set(
           this.accepting()
-            ? 'Report accepted. Reporter notified.'
+            ? item.image
+              ? 'Report accepted. The reporter and content owner were notified.'
+              : 'Report accepted. Reporter notified.'
             : 'Report rejected. Reporter notified.',
         );
         this.finish();

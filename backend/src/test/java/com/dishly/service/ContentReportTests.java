@@ -37,7 +37,8 @@ class ContentReportTests {
 	void rejectionRequiresReasonAndNotifiesReporterOnlyOnce() {
 		long admin = createAdmin();
 		long reporter = createUser();
-		long recipe = createRecipe(createUser());
+		long owner = createUser();
+		long recipe = createRecipe(owner);
 		long id = reports.create(reporter, new Submission(recipe, Kind.RECIPE, Long.toString(recipe), "Spam")).id();
 		assertThat(moderation.list()).contains(moderation.get(id));
 		assertThatThrownBy(() -> moderation.decide(admin, id, new Decision(Outcome.REJECTED, " ", false)))
@@ -51,13 +52,20 @@ class ContentReportTests {
 				.isInstanceOf(ResponseStatusException.class);
 		assertThat(jdbc.sql("SELECT message FROM notifications WHERE recipient_id = ? AND link = ?")
 				.params(reporter, "/profile?tab=reports&report=" + id).query(String.class).single()).contains("No spam");
+		assertThat(messages(owner)).isEmpty();
+	}
+
+	private java.util.List<String> messages(long recipient) {
+		return jdbc.sql("SELECT message FROM notifications WHERE recipient_id = ? ORDER BY id")
+				.param(recipient).query(String.class).list();
 	}
 
 	@Test
 	void acceptingPhotoLeavesRecipeAndAcceptingRecipeRemovesIt() {
 		long admin = createAdmin();
 		long reporter = createUser();
-		long recipe = createRecipe(createUser());
+		long owner = createUser();
+		long recipe = createRecipe(owner);
 		var accept = new Decision(Outcome.ACCEPTED, null, true);
 		long photo = reports.create(reporter, new Submission(recipe, Kind.PHOTO, "test.jpg", "Spam")).id();
 		moderation.decide(admin, photo, accept);
@@ -70,13 +78,17 @@ class ContentReportTests {
 		assertThat(reports.targets(recipe)).isEmpty();
 		assertThat(jdbc.sql("SELECT count(*) FROM notifications WHERE recipient_id = ? AND type = 'REPORT_DECISION'")
 				.param(reporter).query(Integer.class).single()).isEqualTo(2);
+		assertThat(messages(owner)).hasSize(2);
+		assertThat(messages(owner).getFirst()).contains("removed the photo", "Test recipe");
+		assertThat(messages(owner).getLast()).contains("removed your recipe", "Test recipe");
 	}
 
 	@Test
 	void withdrawnReportsAreExcludedAndAcceptanceCanKeepContent() {
 		long admin = createAdmin();
 		long reporter = createUser();
-		long recipe = createRecipe(createUser());
+		long owner = createUser();
+		long recipe = createRecipe(owner);
 		var request = new Submission(recipe, Kind.PHOTO, "test.jpg", "Spam");
 		long withdrawn = reports.create(reporter, request).id();
 		reports.withdraw(reporter, withdrawn);
@@ -84,9 +96,26 @@ class ContentReportTests {
 		assertThatThrownBy(() -> moderation.decide(admin, withdrawn, new Decision(Outcome.ACCEPTED, null, true)))
 				.isInstanceOf(ResponseStatusException.class);
 		long id = reports.create(reporter, request).id();
-		moderation.decide(admin, id, new Decision(Outcome.ACCEPTED, null, false));
+		moderation.decide(admin, id, new Decision(Outcome.ACCEPTED, "Replace the photo.", false));
 		assertThat(moderation.get(id).image()).isEqualTo("test.jpg");
 		assertThat(moderation.get(id).status()).isEqualTo("ACCEPTED");
+		assertThat(messages(owner)).singleElement().asString().contains("Replace the photo.");
+		assertThat(messages(reporter)).singleElement().asString().contains("accepted").doesNotContain("Replace");
+		assertThat(jdbc.sql("SELECT link FROM notifications WHERE recipient_id = ? AND type = 'CONTENT_CORRECTION'")
+				.param(owner).query(String.class).single()).isEqualTo("/recipes/" + recipe + "/edit");
+	}
+
+	@Test
+	void acceptingWithoutRemovalRequiresInstructions() {
+		long owner = createUser();
+		long reporter = createUser();
+		long recipe = createRecipe(owner);
+		long id = reports.create(reporter, new Submission(recipe, Kind.RECIPE, Long.toString(recipe), "Spam")).id();
+		long admin = createAdmin();
+		assertThatThrownBy(() -> moderation.decide(admin, id, new Decision(Outcome.ACCEPTED, "   ", false)))
+				.isInstanceOf(ResponseStatusException.class);
+		assertThat(messages(owner)).isEmpty();
+		assertThat(messages(reporter)).isEmpty();
 	}
 
 	@Test
@@ -101,10 +130,16 @@ class ContentReportTests {
 				new ContentReportService.AvatarSubmission(name, "/api/users/avatars/old.png", "Spam")).id();
 		jdbc.sql("UPDATE app_users SET avatar_path = 'current.png' WHERE id = ?").param(owner).update();
 		assertThatThrownBy(() -> moderation.decide(admin, old, accept)).isInstanceOf(ResponseStatusException.class);
+		assertThat(messages(owner)).isEmpty();
+		long warning = reports.reportAvatar(reporter,
+				new ContentReportService.AvatarSubmission(name, "/api/users/avatars/current.png", "Spam")).id();
+		moderation.decide(admin, warning, new Decision(Outcome.ACCEPTED, "Choose another photo.", false));
+		assertThat(messages(owner)).singleElement().asString().contains("profile photo", "Choose another photo.");
 		long id = reports.reportAvatar(reporter,
 				new ContentReportService.AvatarSubmission(name, "/api/users/avatars/current.png", "Spam")).id();
 		moderation.decide(admin, id, accept);
 		assertThat(moderation.get(id).image()).isNull();
+		assertThat(messages(owner).getLast()).contains("removed your profile photo");
 		assertThat(jdbc.sql("SELECT avatar_path IS NULL FROM app_users WHERE id = ?").param(owner)
 				.query(Boolean.class).single()).isTrue();
 	}
