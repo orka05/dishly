@@ -6,6 +6,8 @@
     "target": "http://localhost:8080",
     "secure": false
   },
+  "/api/admin/reports": { "target": "http://localhost:8080" },
+  "/api/admin/reports/**": { "target": "http://localhost:8080" },
   "/api/admin/catalogs/**": {
     "target": "http://localhost:8080"
   },

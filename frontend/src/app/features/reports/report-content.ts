@@ -1,4 +1,4 @@
-import { Component, inject, signal, viewChild, ElementRef } from '@angular/core';
+import { Component, effect, inject, signal, viewChild, ElementRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { recipeImageUrl } from '../../shared/recipe-image-url';
@@ -24,6 +24,11 @@ export class ReportContent {
 
   constructor() {
     this.reports.open.pipe(takeUntilDestroyed()).subscribe((item) => this.open(item));
+    effect((onCleanup) => {
+      if (!this.sent()) return;
+      const timer = window.setTimeout(() => this.sent.set(false), 5500);
+      onCleanup(() => window.clearTimeout(timer));
+    });
   }
 
   private open(target: ReportSelection): void {

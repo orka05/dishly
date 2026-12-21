@@ -1,6 +1,8 @@
 import { DatePipe, TitleCasePipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
+import { rxResource, toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
+import { map } from 'rxjs';
 import { labels, Reports } from './reports';
 
 @Component({
@@ -18,7 +20,7 @@ import { labels, Reports } from './reports';
       <p>Loading reports…</p>
     } @else {
       @for (item of items.value(); track item.id) {
-        <article>
+        <article [class.highlight]="item.id === selected()">
           <div class="options">
             <strong>{{ labels[item.kind] }} · {{ item.targetTitle }}</strong>
             <span>{{ item.status | titlecase }}</span>
@@ -40,7 +42,16 @@ import { labels, Reports } from './reports';
 export class MyReports {
   private readonly reports = inject(Reports);
   protected readonly labels = labels;
-  protected readonly items = rxResource({ stream: () => this.reports.list() });
+  protected readonly selected = toSignal(
+    inject(ActivatedRoute).queryParamMap.pipe(map(params => Number(params.get('report')))),
+    { initialValue: 0 },
+  );
+  protected readonly items = rxResource({
+    params: () => this.selected(),
+    stream: ({ params }) => this.reports.list().pipe(
+      map(items => items.sort((a, b) => Number(b.id === params) - Number(a.id === params))),
+    ),
+  });
   protected readonly pending = signal<number | null>(null);
   protected readonly error = signal('');
 

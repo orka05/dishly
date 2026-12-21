@@ -24,7 +24,7 @@ public class RecipeRepositoryImpl implements RecipeRepository {
     @Override
     public List<RecipeCard> getAllCards() {
         return jdbcTemplate.query("""
-                SELECT id, title, cover_image_path, total_minutes, servings,
+                SELECT id, author_id, title, cover_image_path, total_minutes, servings,
                        average_rating, rating_count, created_at
                 FROM recipe_cards
                 ORDER BY created_at DESC, id DESC
@@ -34,7 +34,7 @@ public class RecipeRepositoryImpl implements RecipeRepository {
     @Override
     public List<RecipeCard> getCardsSortedByRating() {
         return jdbcTemplate.query("""
-                SELECT id, title, cover_image_path, total_minutes, servings,
+                SELECT id, author_id, title, cover_image_path, total_minutes, servings,
                        average_rating, rating_count, created_at
                 FROM recipe_cards
                 ORDER BY average_rating DESC NULLS LAST, id DESC
@@ -44,7 +44,7 @@ public class RecipeRepositoryImpl implements RecipeRepository {
     @Override
     public Optional<RecipeSummary> findSummaryById(long id) {
         return jdbcTemplate.query("""
-                SELECT c.id, c.title, c.cover_image_path, c.total_minutes, c.servings,
+                SELECT c.id, c.author_id, c.title, c.cover_image_path, c.total_minutes, c.servings,
                        c.average_rating, c.rating_count, c.created_at, r.story,
                        author.username AS author_username,
                        (author.role = 'USER' AND author.activated_at IS NOT NULL) AS author_profile_available
@@ -112,7 +112,7 @@ public class RecipeRepositoryImpl implements RecipeRepository {
     @Override
     public List<RecipeCard> findCardsByUserIngredients(long userId) {
         return jdbcTemplate.query("""
-                SELECT c.id, c.title, c.cover_image_path, c.total_minutes, c.servings,
+                SELECT c.id, c.author_id, c.title, c.cover_image_path, c.total_minutes, c.servings,
                        c.average_rating, c.rating_count, c.created_at
                 FROM recipe_cards c
                 WHERE EXISTS (

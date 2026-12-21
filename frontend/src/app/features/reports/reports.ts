@@ -8,7 +8,7 @@ export interface Target {
 }
 
 export type Photo =
-  | { kind: 'PHOTO'; recipeId: number; reference: string; title: string }
+  | { kind: 'PHOTO'; recipeId: number; authorId: number; reference: string; title: string }
   | { kind: 'AVATAR'; reference: string; title: string };
 export type ReportSelection =
   | Photo

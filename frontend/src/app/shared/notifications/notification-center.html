@@ -30,7 +30,11 @@
         </button>
         @if (item.link) {
           <button (click)="navigate(item.link)">
-            {{ item.type === 'INGREDIENT_EXPIRY' ? 'View my ingredients' : 'View details' }} &rarr;
+            @switch (item.type) {
+              @case ('NEW_REPORT') { Open report }
+              @case ('INGREDIENT_EXPIRY') { View my ingredients }
+              @default { View details }
+            } &rarr;
           </button>
         }
       </footer>
@@ -44,8 +48,8 @@
 <div role="status">
   @if (inbox.toast(); as notice) {
     @if (!inbox.open()) {
-      <button class="toast" (click)="inbox.show()">
-        <strong>{{ notice.type === 'INGREDIENT_EXPIRY' ? 'Ingredient expiring soon' : 'New notification' }}</strong>
+      <button class="toast" (click)="notice.type === 'NEW_REPORT' && notice.link ? navigate(notice.link) : inbox.show()">
+        <strong>{{ notice.type === 'INGREDIENT_EXPIRY' ? 'Ingredient expiring soon' : notice.type === 'NEW_REPORT' ? 'New report' : 'New notification' }}</strong>
         {{ notice.message }}
       </button>
     }

@@ -10,20 +10,22 @@ import { AuthSession } from '../../core/services/auth-session';
 import { AdminCatalogApi } from './admin-catalog-api';
 import { Catalog, CatalogIngredient, CatalogItem, RecipeType } from './admin-catalog.models';
 import { CategorySuggestions } from './category-suggestions';
+import { AdminReports, ReportQueue } from './admin-reports';
 import { CategorySuggestionsState } from './category-suggestions-state';
 
 import { NotificationBell } from '../../shared/notifications/notification-center';
 
 @Component({
   selector: 'app-admin-catalogs',
-  imports: [NotificationBell, DatePipe, FormsModule, RouterLink, CategorySuggestions],
-  providers: [CategorySuggestionsState],
+  imports: [NotificationBell, DatePipe, FormsModule, RouterLink, CategorySuggestions, AdminReports],
+  providers: [CategorySuggestionsState, ReportQueue],
   templateUrl: './admin-catalogs.html',
   styleUrls: ['./admin-catalog-shell.css', './admin-catalogs.css', './admin-catalog-editor.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdminCatalogs {
-  protected readonly showSuggestions = signal(false);
+  protected readonly section = signal<'catalog' | 'suggestions' | 'reports'>('catalog');
+  protected readonly reports = inject(ReportQueue);
   private readonly api = inject(AdminCatalogApi);
   private readonly suggestionsState = inject(CategorySuggestionsState);
   protected readonly pendingSuggestionCount = this.suggestionsState.pendingCount;
@@ -141,7 +143,13 @@ export class AdminCatalogs {
     inject(ActivatedRoute)
       .queryParamMap.pipe(takeUntilDestroyed())
       .subscribe((params) => {
-        if (params.has('suggestion')) this.showSuggestions.set(true);
+        const reportId = Number(params.get('report'));
+        if (Number.isSafeInteger(reportId) && reportId > 0 && this.session.user()?.role === 'ADMIN') {
+          this.reports.requested.set(reportId);
+          this.reports.items.reload();
+          this.section.set('reports');
+        }
+        if (params.has('suggestion')) this.section.set('suggestions');
       });
   }
 
@@ -170,8 +178,8 @@ export class AdminCatalogs {
   }
 
   protected showCatalog(): void {
-    if (!this.showSuggestions()) return;
-    this.showSuggestions.set(false);
+    if (this.section() === 'catalog') return;
+    this.section.set('catalog');
     void this.request(() => this.load('ingredient-categories'));
   }
 

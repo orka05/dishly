@@ -1,5 +1,6 @@
 export interface RecipeCard {
   readonly id: number;
+  readonly authorId: number;
   readonly title: string;
   readonly coverImagePath: string;
   readonly totalMinutes: number;

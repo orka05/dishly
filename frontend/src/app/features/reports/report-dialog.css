@@ -70,7 +70,7 @@ footer button {
   font: 700 14px 'DM Sans', sans-serif;
 }
 
-.primary { background: var(--accent); border: none; color: white; }
+footer button.primary { background: var(--accent); border: none; color: #fff; }
 .primary:hover:enabled { background: #a64000; }
 dialog button:hover { text-decoration: none; }
 dialog button:not(.primary):hover { background: #fbf8f4; }
