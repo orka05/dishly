@@ -226,4 +226,23 @@ LEFT JOIN (
     FROM recipe_allergens GROUP BY recipe_id
 ) a ON a.recipe_id = r.id;
 
+CREATE TABLE content_reports (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    reporter_id bigint NOT NULL REFERENCES app_users,
+    recipe_id bigint,
+    profile_id bigint,
+    target_title text NOT NULL,
+    target_type text NOT NULL,
+    CONSTRAINT content_reports_target_check CHECK (
+        (target_type IN ('RECIPE', 'PHOTO') AND recipe_id IS NOT NULL AND profile_id IS NULL)
+        OR (target_type = 'AVATAR' AND recipe_id IS NULL AND profile_id IS NOT NULL AND profile_id <> reporter_id)
+    ),
+    target_ref text NOT NULL,
+    reason text NOT NULL CHECK (btrim(reason) <> ''),
+    created_at timestamptz NOT NULL DEFAULT now(),
+    status text NOT NULL DEFAULT 'NEW' CHECK (status IN ('NEW', 'ACCEPTED', 'REJECTED', 'WITHDRAWN'))
+);
+-- Preserve the reported identity and title even after content removal.
+CREATE INDEX content_reports_owner_idx ON content_reports (reporter_id, created_at DESC, id DESC);
+
 COMMIT;

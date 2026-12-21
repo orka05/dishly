@@ -1,0 +1,100 @@
+dialog {
+  width: min(512px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 26px 32px 34px;
+  border: none;
+  border-radius: 24px;
+  background: white;
+  color: #292420;
+  overflow-wrap: anywhere;
+  font: 700 15px/21px 'DM Sans', sans-serif;
+}
+
+dialog::backdrop { background: rgb(30 24 20 / 43%); }
+
+header, .preview {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+h2 { margin: 0; font: 700 28px/36px 'DM Sans', sans-serif; }
+
+.close {
+  margin: -8px -8px 0 auto;
+  width: 32px;
+  height: 32px;
+  color: #746c66;
+  font: 500 21px/1 Arial, sans-serif;
+}
+
+.preview {
+  padding: 10px;
+  background: #fbf8f4;
+  border-radius: 14px;
+  margin: 24px 0 27px;
+}
+
+.preview img { width: 88px; height: 68px; }
+strong { font-size: 18px; }
+small { display: block; margin-top: 4px; font: 400 14px/20px Nunito, sans-serif; }
+label { display: block; margin-bottom: 9px; }
+
+select, textarea {
+  display: block;
+  background: white;
+  color: inherit;
+  width: 100%;
+  font: 400 15px/20px Nunito, sans-serif;
+  border: 1px solid #ebe3db;
+  border-radius: 10px;
+  padding: 14px 15px;
+}
+
+select { height: 50px; margin-bottom: 24px; }
+textarea { height: 108px; resize: vertical; }
+
+footer {
+  display: grid;
+  grid-template-columns: 29% 1fr;
+  gap: 14px;
+  margin-top: 32px;
+}
+
+footer button {
+  height: 44px;
+  border-radius: 12px;
+  border: 1px solid #ebe3db;
+  color: inherit;
+  font: 700 14px 'DM Sans', sans-serif;
+}
+
+.primary { background: var(--accent); border: none; color: white; }
+.primary:hover:enabled { background: #a64000; }
+dialog button:hover { text-decoration: none; }
+dialog button:not(.primary):hover { background: #fbf8f4; }
+[role="alert"] { color: #a62715; }
+
+.confirmation {
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  position: fixed;
+  bottom: 80px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  background: white;
+  padding: 16px;
+  border-radius: 14px;
+  box-shadow: 0 4px 24px #18161425;
+}
+
+.confirmation button { margin-left: 12px; padding: 4px; }
+
+@media (max-width: 480px) {
+  dialog { padding: 20px; }
+  h2 { font-size: 24px; }
+  .preview img { width: 68px; }
+  footer { grid-template-columns: 1fr 2fr; }
+}

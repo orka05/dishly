@@ -43,6 +43,11 @@ export const routes: Routes = [
     resolve: { recipe: resolveRecipe },
   },
   {
+    path: 'my-reports',
+    redirectTo: '/profile?tab=reports',
+    pathMatch: 'full',
+  },
+  {
     path: 'my-ingredients',
     loadComponent: () =>
       import('./features/user-ingredients/user-ingredients').then((module) => module.UserIngredients),

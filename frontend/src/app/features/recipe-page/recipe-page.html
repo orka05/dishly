@@ -13,9 +13,22 @@
     <h1>Recipe could not be loaded</h1>
   } @else {
     <div class="hero">
-      <picture>
-        <img [src]="imageUrl()" alt="" />
-      </picture>
+      <div class="recipe-photo">
+        <img
+          #cover
+          [src]="imageUrl()"
+          [alt]="meal.title"
+          (load)="cover.style.maxWidth = cover.naturalWidth + 'px'; cover.style.maxHeight = cover.naturalHeight + 'px'"
+        />
+        <app-photo-menu
+          [photo]="{
+            kind: 'PHOTO',
+            recipeId: meal.id,
+            title: meal.title,
+            reference: meal.coverImagePath,
+          }"
+        />
+      </div>
 
       <div class="summary">
         <h1>{{ meal.title.replace(' & ', ' &\u00a0') }}</h1>
@@ -31,7 +44,10 @@
           <li>
             <span class="icon rating-icon" aria-hidden="true"></span>
             @if (meal.averageRating !== null) {
-              <span>{{ meal.averageRating | number:'1.1-2' }} ({{ meal.ratingCount }}<span class="ratings-word"> ratings</span>)</span>
+              <span
+                >{{ meal.averageRating | number: '1.1-2' }} ({{ meal.ratingCount
+                }}<span class="ratings-word"> ratings</span>)</span
+              >
             } @else {
               <span>Not rated</span>
             }
@@ -55,6 +71,23 @@
             Start preparing
           </button>
           <app-favorite-button variant="details" [recipe]="meal" />
+          @if (session.user()?.role === 'USER') {
+            <button
+              class="report-recipe"
+              type="button"
+              (click)="
+                reports.open.next({
+                  kind: 'RECIPE',
+                  recipeId: meal.id,
+                  title: meal.title,
+                  reference: meal.id.toString(),
+                  cover: meal.coverImagePath,
+                })
+              "
+            >
+              Report recipe
+            </button>
+          }
         </div>
       </div>
     </div>
@@ -98,5 +131,24 @@
         </ol>
       </section>
     </div>
+    @if (!photos.error() && photos.value(); as items) {
+      <div class="gallery">
+        @for (item of items; track item.kind + item.reference) {
+          @if (item.kind === 'PHOTO' && item.reference !== meal.coverImagePath) {
+            <div class="recipe-photo">
+              <img [src]="image(item.reference)" alt="" />
+              <app-photo-menu
+                [photo]="{
+                  kind: 'PHOTO',
+                  recipeId: meal.id,
+                  title: meal.title,
+                  reference: item.reference,
+                }"
+              />
+            </div>
+          }
+        }
+      </div>
+    }
   }
 </main>
