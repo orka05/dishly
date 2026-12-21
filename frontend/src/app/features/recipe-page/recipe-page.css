@@ -125,8 +125,29 @@ h1 {
 }
 
 .actions {
+  flex-wrap: wrap;
   gap: 10px;
   margin-top: 39px;
+}
+
+.report-recipe {
+  width: 140px;
+  height: 46px;
+  border: 1px solid #ebe3db;
+  border-radius: 12px;
+  background: white;
+  color: var(--accent);
+  font: 700 14px 'DM Sans', sans-serif;
+  cursor: pointer;
+}
+
+@media (min-width: 1050px) {
+  .report-recipe { margin-left: 13px; }
+}
+
+.report-recipe:hover {
+  background: #fff6ec;
+  border-color: var(--accent);
 }
 
 .prepare {

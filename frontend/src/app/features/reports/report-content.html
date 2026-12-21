@@ -1,0 +1,66 @@
+@if (targets.error()) {
+  <button (click)="targets.reload()">Retry loading report options</button>
+} @else if (targets.value(); as items) {
+  <div class="options">
+    <button (click)="showPhotos.set(!showPhotos())" [attr.aria-expanded]="showPhotos()">
+      Report photo
+    </button>
+    <a routerLink="/my-reports">My reports</a>
+  </div>
+  @if (showPhotos()) {
+    <div class="options">
+      @for (item of items; track item.kind + item.reference) {
+        @if (item.kind === 'PHOTO') {
+          <button (click)="open(item)">
+            <img [src]="image(item.reference)" alt="Report this photo" />
+          </button>
+        }
+      }
+    </div>
+  }
+}
+@if (sent()) {
+  <div class="confirmation" role="status">
+    Report submitted. <a routerLink="/my-reports">My reports</a>
+    <button aria-label="Dismiss" (click)="sent.set(false)">×</button>
+  </div>
+}
+<dialog #dialog aria-labelledby="report-title" (cancel)="sending() && $event.preventDefault()">
+  @if (selected(); as item) {
+    <header>
+      <h2 id="report-title">Report {{ labels[item.kind].toLowerCase() }}</h2>
+      <button class="close" aria-label="Close" [disabled]="sending()" (click)="dialog.close()">
+        ×
+      </button>
+    </header>
+    <div class="preview">
+      <img [src]="image(item.kind === 'PHOTO' ? item.reference : recipe().coverImagePath)" alt="" />
+      <div>
+        <strong>{{ recipe().title }}</strong>
+        <small>{{ labels[item.kind] }}</small>
+      </div>
+    </div>
+    <label for="reason">Reason for reporting *</label>
+    <select #choice id="reason" required [value]="reason()" (change)="reason.set(choice.value)">
+      <option value="" disabled>Select a reason</option>
+      @if (item.kind === 'RECIPE') {
+        <option>Misleading instructions</option>
+        <option>Incorrect ingredients</option>
+      }
+      <option>Inappropriate content</option>
+      <option>Spam or advertising</option>
+      <option>Other</option>
+    </select>
+  }
+  <label for="details">Additional details (optional)</label>
+  <textarea id="details" #field [value]="details()" (input)="details.set(field.value)"></textarea>
+  @if (error()) {
+    <p role="alert">{{ error() }}</p>
+  }
+  <footer>
+    <button [disabled]="sending()" (click)="dialog.close()">Cancel</button>
+    <button class="primary" [disabled]="sending() || !reason().trim()" (click)="submit()">
+      Submit report
+    </button>
+  </footer>
+</dialog>

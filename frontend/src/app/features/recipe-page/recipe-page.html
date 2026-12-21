@@ -55,6 +55,11 @@
             Start preparing
           </button>
           <app-favorite-button variant="details" [recipe]="meal" />
+          @if (session.user()?.role === 'USER') {
+            <button class="report-recipe" type="button" (click)="reportContent()?.openRecipe()">
+              Report recipe
+            </button>
+          }
         </div>
       </div>
     </div>
@@ -98,5 +103,8 @@
         </ol>
       </section>
     </div>
+    @if (session.user()?.role === 'USER') {
+      <app-report-content [recipe]="meal" />
+    }
   }
 </main>
