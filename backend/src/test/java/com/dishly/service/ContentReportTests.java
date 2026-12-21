@@ -110,6 +110,21 @@ class ContentReportTests {
 	}
 
 	@Test
+	void authorCannotReportOwnRecipeOrPhotos() {
+		long author = createUser();
+		long recipe = createRecipe(author);
+		jdbc.sql("INSERT INTO recipe_images (recipe_id, position, image_path) VALUES (?, 1, 'extra.jpg')")
+				.param(recipe).update();
+		var targets = reports.targets(recipe);
+		assertThat(targets).hasSize(3);
+		for (var target : targets) {
+			var request = new Submission(recipe, target.kind(), target.reference(), "Spam");
+			assertThatThrownBy(() -> reports.create(author, request)).isInstanceOf(ResponseStatusException.class);
+		}
+		assertThat(reports.list(author)).isEmpty();
+	}
+
+	@Test
 	void onlyReporterCanListAndWithdrawNewReports() {
 		long owner = createUser();
 		long author = createUser();

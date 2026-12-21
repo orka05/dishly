@@ -41,7 +41,7 @@
       @if (session.user()?.role === 'ADMIN') {
         <button type="button" [disabled]="busy()" [attr.aria-current]="section() === 'reports' ? 'page' : null"
           (click)="section.set('reports'); reports.items.reload()">
-          Reports
+          <img src="dishly/admin/flag.svg" alt="" /> Reports
           @if (reports.items.hasValue()) {
             <span class="suggestion-count" aria-live="polite">{{ reports.active().length }}</span>
           }

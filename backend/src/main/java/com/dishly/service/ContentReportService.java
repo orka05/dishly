@@ -62,7 +62,8 @@ public class ContentReportService {
 				INSERT INTO content_reports (reporter_id, recipe_id, target_title, target_type, target_ref, reason)
 				SELECT :user, r.id, r.title, t.kind, t.reference, :reason
 				FROM recipes r CROSS JOIN targets t
-				WHERE r.id = :recipe AND t.kind = :kind AND t.reference = :reference
+				WHERE r.id = :recipe AND r.author_id <> :user
+				  AND t.kind = :kind AND t.reference = :reference
 				RETURNING
 				""" + FIELDS)
 				.param("recipe", request.recipeId()).param("user", userId)

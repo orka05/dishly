@@ -9,6 +9,7 @@ import com.dishly.dto.RecipeCard;
 final class RecipeCardRowMapper {
     static final RowMapper<RecipeCard> INSTANCE = (row, index) -> new RecipeCard(
             row.getLong("id"),
+            row.getLong("author_id"),
             row.getString("title"),
             row.getString("cover_image_path"),
             row.getInt("total_minutes"),

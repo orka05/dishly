@@ -6,6 +6,7 @@ import java.util.List;
 
 public record RecipeDetails(
         long id,
+        long authorId,
         String title,
         String authorUsername,
         boolean authorProfileAvailable,

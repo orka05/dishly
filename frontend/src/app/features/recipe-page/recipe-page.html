@@ -23,6 +23,7 @@
         <app-photo-menu
           [photo]="{
             kind: 'PHOTO',
+            authorId: meal.authorId,
             recipeId: meal.id,
             title: meal.title,
             reference: meal.coverImagePath,
@@ -71,7 +72,7 @@
             Start preparing
           </button>
           <app-favorite-button variant="details" [recipe]="meal" />
-          @if (session.user()?.role === 'USER') {
+          @if (session.user()?.role === 'USER' && session.user()?.id !== meal.authorId) {
             <button
               class="report-recipe"
               type="button"
@@ -140,6 +141,7 @@
               <app-photo-menu
                 [photo]="{
                   kind: 'PHOTO',
+                  authorId: meal.authorId,
                   recipeId: meal.id,
                   title: meal.title,
                   reference: item.reference,
