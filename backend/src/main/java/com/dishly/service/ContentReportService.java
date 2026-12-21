@@ -32,6 +32,7 @@ public class ContentReportService {
 			FROM recipes WHERE id = :recipe
 			UNION
 			SELECT 'PHOTO', cover_image_path FROM recipes WHERE id = :recipe
+			    AND cover_image_path <> '/dishly/home/removed.svg'
 			UNION
 			SELECT 'PHOTO', image_path FROM recipe_images WHERE recipe_id = :recipe
 			UNION

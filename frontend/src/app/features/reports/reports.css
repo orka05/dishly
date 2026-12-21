@@ -1,3 +1,4 @@
+article.highlight { border-color: var(--accent); background: #fff7ec; }
 :host {
   display: block;
   color: #181614;

@@ -14,6 +14,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.dishly.service.ContentReportService.Kind;
 import com.dishly.service.ContentReportService.Submission;
+import com.dishly.service.AdminReportService.Decision;
+import com.dishly.service.AdminReportService.Outcome;
 
 @SpringBootTest
 @Transactional
@@ -22,6 +24,90 @@ class ContentReportTests {
 	private JdbcClient jdbc;
 	@Autowired
 	private ContentReportService reports;
+	@Autowired
+	private AdminReportService moderation;
+
+	private long createAdmin() {
+		long id = createUser();
+		jdbc.sql("UPDATE app_users SET role = 'ADMIN' WHERE id = ?").param(id).update();
+		return id;
+	}
+
+	@Test
+	void rejectionRequiresReasonAndNotifiesReporterOnlyOnce() {
+		long admin = createAdmin();
+		long reporter = createUser();
+		long recipe = createRecipe(createUser());
+		long id = reports.create(reporter, new Submission(recipe, Kind.RECIPE, Long.toString(recipe), "Spam")).id();
+		assertThat(moderation.list()).contains(moderation.get(id));
+		assertThatThrownBy(() -> moderation.decide(admin, id, new Decision(Outcome.REJECTED, " ", false)))
+				.isInstanceOf(ResponseStatusException.class);
+		assertThatThrownBy(() -> moderation.decide(admin, id, new Decision(Outcome.REJECTED, "reason", true)))
+				.isInstanceOf(ResponseStatusException.class);
+		moderation.decide(admin, id, new Decision(Outcome.REJECTED, "No spam", false));
+		assertThat(moderation.get(id).rejectionReason()).isEqualTo("No spam");
+		assertThat(reports.list(reporter).getFirst().status()).isEqualTo("REJECTED");
+		assertThatThrownBy(() -> moderation.decide(admin, id, new Decision(Outcome.ACCEPTED, null, true)))
+				.isInstanceOf(ResponseStatusException.class);
+		assertThat(jdbc.sql("SELECT message FROM notifications WHERE recipient_id = ? AND link = ?")
+				.params(reporter, "/profile?tab=reports&report=" + id).query(String.class).single()).contains("No spam");
+	}
+
+	@Test
+	void acceptingPhotoLeavesRecipeAndAcceptingRecipeRemovesIt() {
+		long admin = createAdmin();
+		long reporter = createUser();
+		long recipe = createRecipe(createUser());
+		var accept = new Decision(Outcome.ACCEPTED, null, true);
+		long photo = reports.create(reporter, new Submission(recipe, Kind.PHOTO, "test.jpg", "Spam")).id();
+		moderation.decide(admin, photo, accept);
+		assertThat(moderation.get(photo).image()).isNull();
+		assertThat(moderation.get(photo).contentRemoved()).isTrue();
+		assertThat(reports.targets(recipe)).extracting(t -> t.kind()).containsExactly(Kind.RECIPE);
+		long id = reports.create(reporter, new Submission(recipe, Kind.RECIPE, Long.toString(recipe), "Spam")).id();
+		moderation.decide(admin, id, accept);
+		assertThat(moderation.get(id).recipeId()).isNull();
+		assertThat(reports.targets(recipe)).isEmpty();
+		assertThat(jdbc.sql("SELECT count(*) FROM notifications WHERE recipient_id = ? AND type = 'REPORT_DECISION'")
+				.param(reporter).query(Integer.class).single()).isEqualTo(2);
+	}
+
+	@Test
+	void withdrawnReportsAreExcludedAndAcceptanceCanKeepContent() {
+		long admin = createAdmin();
+		long reporter = createUser();
+		long recipe = createRecipe(createUser());
+		var request = new Submission(recipe, Kind.PHOTO, "test.jpg", "Spam");
+		long withdrawn = reports.create(reporter, request).id();
+		reports.withdraw(reporter, withdrawn);
+		assertThat(moderation.list()).noneMatch(item -> item.id() == withdrawn);
+		assertThatThrownBy(() -> moderation.decide(admin, withdrawn, new Decision(Outcome.ACCEPTED, null, true)))
+				.isInstanceOf(ResponseStatusException.class);
+		long id = reports.create(reporter, request).id();
+		moderation.decide(admin, id, new Decision(Outcome.ACCEPTED, null, false));
+		assertThat(moderation.get(id).image()).isEqualTo("test.jpg");
+		assertThat(moderation.get(id).status()).isEqualTo("ACCEPTED");
+	}
+
+	@Test
+	void avatarRemovalTargetsOnlyTheReportedVersion() {
+		long admin = createAdmin();
+		long reporter = createUser();
+		long owner = createUser();
+		String name = jdbc.sql("UPDATE app_users SET avatar_path = 'old.png' WHERE id = ? RETURNING username")
+				.param(owner).query(String.class).single();
+		var accept = new Decision(Outcome.ACCEPTED, null, true);
+		long old = reports.reportAvatar(reporter,
+				new ContentReportService.AvatarSubmission(name, "/api/users/avatars/old.png", "Spam")).id();
+		jdbc.sql("UPDATE app_users SET avatar_path = 'current.png' WHERE id = ?").param(owner).update();
+		assertThatThrownBy(() -> moderation.decide(admin, old, accept)).isInstanceOf(ResponseStatusException.class);
+		long id = reports.reportAvatar(reporter,
+				new ContentReportService.AvatarSubmission(name, "/api/users/avatars/current.png", "Spam")).id();
+		moderation.decide(admin, id, accept);
+		assertThat(moderation.get(id).image()).isNull();
+		assertThat(jdbc.sql("SELECT avatar_path IS NULL FROM app_users WHERE id = ?").param(owner)
+				.query(Boolean.class).single()).isTrue();
+	}
 
 	@Test
 	void onlyReporterCanListAndWithdrawNewReports() {

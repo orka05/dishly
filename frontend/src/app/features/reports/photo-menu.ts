@@ -6,7 +6,7 @@ import { Reports, Photo } from './reports';
   selector: 'app-photo-menu',
   styleUrl: './photo-menu.css',
   template: `
-    @if (session.user()?.role === 'USER') {
+    @if (session.user()?.role === 'USER' && photo().reference !== '/dishly/home/removed.svg') {
       <button
         #trigger
         class="trigger"

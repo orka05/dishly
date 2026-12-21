@@ -1,0 +1,142 @@
+<small>Administration &nbsp; / &nbsp; Reports</small>
+<h1>Reports</h1>
+<div class="tabs">
+  <button [attr.aria-pressed]="!processed()" (click)="switchTab(false)">
+    Active ({{ queue.active().length }})
+  </button>
+  <button [attr.aria-pressed]="processed()" (click)="switchTab(true)">Processed</button>
+</div>
+@if (message()) {
+  <p role="status">{{ message() }}</p>
+}
+@if (queue.items.error()) {
+  <p role="alert">
+    Reports could not be loaded. <button (click)="queue.items.reload()">Retry</button>
+  </p>
+} @else if (queue.items.isLoading()) {
+  <p role="status">Loading reports…</p>
+} @else if (current(); as item) {
+  <div class="columns">
+    <div class="list" aria-label="Reports">
+      @for (row of rows(); track row.id) {
+        <button
+          class="entry"
+          [attr.aria-pressed]="row.id === item.id"
+          (click)="selected.set(row.id)"
+        >
+          <span class="badge">{{ row.status | titlecase }}</span>
+          <small
+            >{{ labels[row.kind] }} &nbsp; · &nbsp; {{ row.createdAt | date: 'd MMM y' }}</small
+          >
+          <strong>{{ row.targetTitle }}</strong>
+          <small>{{ row.reason.split('\n')[0] }}</small>
+        </button>
+      }
+    </div>
+    <article aria-live="polite">
+      <span class="badge">{{ item.status | titlecase }}</span>
+      <h2>{{ labels[item.kind] }} report</h2>
+      <small
+        >Reported by {{ item.reporter }} &nbsp; · &nbsp;
+        {{ item.createdAt | date: 'd MMM y' }}</small
+      >
+      @if (preview(); as image) {
+        <img [src]="image" [alt]="item.targetTitle" [class.avatar]="item.kind === 'AVATAR'" />
+      } @else {
+        <p class="unavailable">The reported content is no longer available.</p>
+      }
+      <div class="target">
+        <h3>{{ item.targetTitle }}</h3>
+        @if (item.recipeId) {
+          <a [routerLink]="['/recipes', item.recipeId]" target="_blank" rel="noopener"
+            >Open recipe ↗</a
+          >
+        } @else if (item.profile) {
+          <a [routerLink]="['/profile', item.profile]" target="_blank" rel="noopener"
+            >Open profile ↗</a
+          >
+        }
+      </div>
+      <small>Reason</small>
+      <strong>{{ item.reason.split('\n')[0] }}</strong>
+      @if (item.reason.includes('\n')) {
+        <p>{{ item.reason.slice(item.reason.indexOf('\n') + 1) }}</p>
+      }
+      @if (item.status === 'NEW') {
+        <footer>
+          <button (click)="open(item, false)">Reject report</button>
+          <button class="primary" (click)="open(item, true)">Accept report</button>
+        </footer>
+      } @else {
+        <small>Decision · {{ item.decidedAt | date: 'd MMM y, HH:mm' }}</small>
+        <p>
+          {{
+            item.rejectionReason ||
+              (item.contentRemoved ? 'Accepted and content removed.' : 'Accepted without removal.')
+          }}
+        </p>
+      }
+    </article>
+  </div>
+} @else {
+  <p>No {{ processed() ? 'processed' : 'active' }} reports.</p>
+}
+
+<dialog #dialog aria-labelledby="decision-title" (cancel)="saving() && $event.preventDefault()">
+  @if (reviewing(); as item) {
+    <button class="close" aria-label="Close" [disabled]="saving()" (click)="dialog.close()">
+      ×
+    </button>
+    <h2 id="decision-title">{{ accepting() ? 'Accept report?' : 'Reject report' }}</h2>
+    <small>{{ item.targetTitle }} &nbsp; · &nbsp; {{ labels[item.kind] }}</small>
+    @if (accepting()) {
+      @if (item.image) {
+        <label class="choice">
+          <input
+            type="checkbox"
+            #check
+            [checked]="remove()"
+            (change)="remove.set(check.checked)"
+            [disabled]="saving()"
+          />
+          Remove the reported {{ labels[item.kind].toLowerCase() }}
+        </label>
+        <small
+          >{{
+            remove()
+              ? 'The reported content will no longer be visible.'
+              : 'The content will remain visible.'
+          }}
+          We’ll notify the reporter.</small
+        >
+      } @else {
+        <p>The content is already unavailable. We’ll notify the reporter.</p>
+      }
+    } @else {
+      <label for="rejection">Reason for rejection *</label>
+      <textarea
+        id="rejection"
+        #field
+        required
+        [disabled]="saving()"
+        [value]="reason()"
+        (input)="reason.set(field.value)"
+      ></textarea>
+      <small>The reporter will see this reason in their notifications.</small>
+    }
+    @if (error()) {
+      <p role="alert">{{ error() }}</p>
+    }
+    <footer>
+      <button [disabled]="saving()" (click)="dialog.close()">Cancel</button>
+      <button
+        class="primary"
+        [class.danger]="accepting() && remove()"
+        [disabled]="saving() || (!accepting() && !reason().trim())"
+        (click)="submit()"
+      >
+        {{ accepting() ? (remove() ? 'Accept & remove' : 'Accept & notify') : 'Reject & notify' }}
+      </button>
+    </footer>
+  }
+</dialog>

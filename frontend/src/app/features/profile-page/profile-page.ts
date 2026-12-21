@@ -95,7 +95,7 @@ export class ProfilePage {
     rememberRecipeListTab(this.location, tab);
     if (this.tab() || tab === 'reports') {
       void this.router.navigate([], {
-        queryParams: { tab: tab === 'recipes' ? null : tab },
+        queryParams: { tab: tab === 'recipes' ? null : tab, report: null },
         queryParamsHandling: 'merge',
         replaceUrl: true,
         state: { recipeListTab: tab },

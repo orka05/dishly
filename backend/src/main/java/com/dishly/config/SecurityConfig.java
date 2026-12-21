@@ -40,7 +40,7 @@ public class SecurityConfig {
 						.requestMatchers(HttpMethod.GET, "/api/auth/me").authenticated()
 						.requestMatchers("/dishly/recipe/from-my-ingredients").authenticated()
 						.requestMatchers("/api/notifications/**").hasAnyRole("USER", "ADMIN")
-						.requestMatchers("/api/admin/catalogs/**").hasRole("ADMIN")
+						.requestMatchers("/api/admin/catalogs/**", "/api/admin/reports", "/api/admin/reports/**").hasRole("ADMIN")
 						.requestMatchers("/api/users/me", "/api/users/me/**").hasRole("USER")
 						.anyRequest().permitAll())
 				.oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter)))
