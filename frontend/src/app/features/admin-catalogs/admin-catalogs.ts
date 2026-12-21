@@ -143,6 +143,12 @@ export class AdminCatalogs {
     inject(ActivatedRoute)
       .queryParamMap.pipe(takeUntilDestroyed())
       .subscribe((params) => {
+        const reportId = Number(params.get('report'));
+        if (Number.isSafeInteger(reportId) && reportId > 0 && this.session.user()?.role === 'ADMIN') {
+          this.reports.requested.set(reportId);
+          this.reports.items.reload();
+          this.section.set('reports');
+        }
         if (params.has('suggestion')) this.section.set('suggestions');
       });
   }

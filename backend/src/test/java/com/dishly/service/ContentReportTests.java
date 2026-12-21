@@ -34,6 +34,34 @@ class ContentReportTests {
 	}
 
 	@Test
+	void eachNewReportNotifiesAllAdminsOnceWithItsOwnLink() {
+		long firstAdmin = createAdmin();
+		long secondAdmin = createAdmin();
+		long owner = createUser();
+		long reporter = createUser();
+		long recipe = createRecipe(owner);
+		String name = jdbc.sql("UPDATE app_users SET avatar_path = 'avatar.png' WHERE id = ? RETURNING username")
+				.param(owner).query(String.class).single();
+		var recipeReport = reports.create(reporter, new Submission(recipe, Kind.RECIPE, Long.toString(recipe), "Spam"));
+		var photoReport = reports.create(reporter, new Submission(recipe, Kind.PHOTO, "test.jpg", "Spam"));
+		var avatarReport = reports.reportAvatar(reporter,
+				new ContentReportService.AvatarSubmission(name, "/api/users/avatars/avatar.png", "Spam"));
+		assertThatThrownBy(() -> reports.create(owner, new Submission(recipe, Kind.PHOTO, "test.jpg", "Spam")))
+				.isInstanceOf(ResponseStatusException.class);
+		for (long admin : new long[] { firstAdmin, secondAdmin }) {
+			assertThat(jdbc.sql("""
+					SELECT link FROM notifications
+					WHERE recipient_id = ? AND type = 'NEW_REPORT' AND NOT is_read ORDER BY id
+					""").param(admin).query(String.class).list())
+					.containsExactly("/admin?report=" + recipeReport.id(), "/admin?report=" + photoReport.id(),
+							"/admin?report=" + avatarReport.id());
+			assertThat(messages(admin)).hasSize(3);
+		}
+		assertThat(messages(owner)).isEmpty();
+		assertThat(messages(reporter)).isEmpty();
+	}
+
+	@Test
 	void rejectionRequiresReasonAndNotifiesReporterOnlyOnce() {
 		long admin = createAdmin();
 		long reporter = createUser();

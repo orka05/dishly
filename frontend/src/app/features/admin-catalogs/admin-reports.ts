@@ -3,6 +3,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
   computed,
+  effect,
   ElementRef,
   inject,
   Injectable,
@@ -10,7 +11,8 @@ import {
   viewChild,
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { Notifications } from '../../shared/notifications/notifications';
 import { AuthSession } from '../../core/services/auth-session';
 import { recipeImageUrl } from '../../shared/recipe-image-url';
 import { ContentReport, labels } from '../reports/reports';
@@ -30,8 +32,13 @@ const endpoint = '/api/admin/reports';
 export class ReportQueue {
   private readonly http = inject(HttpClient);
   private readonly session = inject(AuthSession);
+  private readonly inbox = inject(Notifications);
+  private readonly latestReport = computed(
+    () => this.inbox.items().find((item) => item.type === 'NEW_REPORT')?.id ?? 0,
+  );
+  readonly requested = signal<number | null>(null);
   readonly items = rxResource({
-    params: () => (this.session.user()?.role === 'ADMIN' ? true : undefined),
+    params: () => (this.session.user()?.role === 'ADMIN' ? this.latestReport() : undefined),
     stream: () => this.http.get<AdminReport[]>(endpoint),
   });
   private readonly all = computed(() => (this.items.hasValue() ? this.items.value() : []));
@@ -84,6 +91,28 @@ export class AdminReports {
   );
   protected readonly message = signal('');
   protected readonly error = signal('');
+
+  constructor() {
+    const router = inject(Router);
+    // Keep the report being read selected when a newer one arrives at the top.
+    effect(() => {
+      const current = this.current();
+      if (current && this.selected() !== current.id && this.queue.requested() === null) {
+        this.selected.set(current.id);
+      }
+    });
+    effect(() => {
+      const id = this.queue.requested();
+      if (id === null || this.queue.items.isLoading() || !this.queue.items.hasValue()) return;
+      const report = this.queue.items.value().find((item) => item.id === id);
+      this.processed.set(!!report && report.status !== 'NEW');
+      this.selected.set(report?.id ?? null);
+      this.message.set(report ? '' : 'This report was withdrawn or is no longer available.');
+      this.queue.requested.set(null);
+      // Allow a second click on the same notification after switching workspace sections.
+      void router.navigate(['/admin'], { replaceUrl: true });
+    });
+  }
 
   protected switchTab(processed: boolean): void {
     this.processed.set(processed);

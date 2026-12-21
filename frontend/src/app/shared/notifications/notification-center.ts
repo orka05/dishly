@@ -23,6 +23,7 @@ export class NotificationCenter {
   }
 
   protected navigate(link: string) {
+    this.inbox.toast.set(null);
     this.inbox.open.set(false);
     void this.router.navigateByUrl(link);
   }
