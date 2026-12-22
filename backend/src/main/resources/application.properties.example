@@ -9,6 +9,8 @@ spring.jpa.hibernate.ddl-auto=validate
 spring.jpa.open-in-view=false
 
 # --- App ---
+# Optional Nominatim-compatible search endpoint for new recipe origins.
+#app.geocoding-url=https://nominatim.openstreetmap.org/search
 app.frontend-url=http://localhost:4200
 app.activation-token-validity=24h
 

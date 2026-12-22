@@ -2,6 +2,7 @@ package com.dishly.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.when;
 
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -12,6 +13,7 @@ import java.util.UUID;
 import java.util.stream.Stream;
 
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,6 +23,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -47,6 +50,14 @@ class RecipeManagementServiceTests {
 
 	@Autowired
 	private JdbcClient jdbc;
+
+	@MockitoBean
+	private OriginGeocoder geocoder;
+
+	@BeforeEach
+	void stubGeocoding() {
+		when(geocoder.locate(null, null, "Test town")).thenReturn(new OriginGeocoder.Point(32.1, 19.5));
+	}
 
 	@Test
 	void savesRecipeWithIngredientsStepsPhotosAndOrigin() throws IOException {

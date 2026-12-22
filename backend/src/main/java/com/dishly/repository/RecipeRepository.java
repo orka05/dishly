@@ -5,10 +5,13 @@ import java.util.List;
 
 import com.dishly.dto.PantryRecipes;
 import com.dishly.dto.RecipeCard;
+import com.dishly.dto.RecipeMarker;
 import com.dishly.dto.RecipeDetails.Ingredient;
 import com.dishly.dto.RecipeDetails.Step;
 
 public interface RecipeRepository {
+
+	List<RecipeMarker> findMarkers(RecipeMarker.Source source);
 
     /** Returns recipe cards, newest first. */
     List<RecipeCard> getAllCards();

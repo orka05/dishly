@@ -44,8 +44,13 @@ public interface RecipeManagementRepository {
 	/** Reports whether every ingredient ID exists. */
 	boolean containsAllIngredients(Collection<Long> ingredientIds);
 
-	/** Returns a location with the same country and city (and region, if given), creating one if none exists. */
-	long findOrCreateLocation(String country, String region, String city);
+	record Origin(long id, boolean mapped) {}
+
+	Optional<Origin> findOrigin(String country, String region, String city);
+
+	long insertOrigin(String country, String region, String city, double latitude, double longitude);
+
+	void setCoordinates(long id, double latitude, double longitude);
 
 	/** Inserts a recipe with its ingredients, steps and photos and returns its ID. */
 	long insert(long authorId, NewRecipe recipe);

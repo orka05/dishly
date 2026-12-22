@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.dishly.dto.PantryRecipes;
 import com.dishly.dto.RecipeCard;
 import com.dishly.dto.RecipeDetails;
+import com.dishly.dto.RecipeMarker;
 import com.dishly.service.RecipeService;
 import com.dishly.repository.RecipeRepository;
 
@@ -21,6 +22,11 @@ public class RecipeServiceImpl implements RecipeService {
         this.recipeRepository = recipeRepository;
     }
 
+
+	@Override
+	public List<RecipeMarker> getMarkers(RecipeMarker.Source source) {
+		return recipeRepository.findMarkers(source);
+	}
 
     // Returns list of DTO objects for recipe cards sorted by creation date descending
     @Override

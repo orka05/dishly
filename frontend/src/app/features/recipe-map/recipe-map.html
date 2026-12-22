@@ -1,0 +1,44 @@
+<app-site-navigation />
+<main>
+  <header>
+    <h1>Recipe <span>map</span></h1>
+    <div class="sources" role="group" aria-label="Map recipes by">
+      <button
+        type="button"
+        [attr.aria-pressed]="source() === 'AUTHOR'"
+        (click)="source.set('AUTHOR')"
+      >
+        Author region
+      </button>
+      <button
+        type="button"
+        [attr.aria-pressed]="source() === 'ORIGIN'"
+        (click)="source.set('ORIGIN')"
+      >
+        Recipe origin
+      </button>
+    </div>
+  </header>
+  <div class="status" role="status">
+    @if (recipes.isLoading()) {
+      Loading recipes…
+    } @else if (recipes.error()) {
+      Couldn’t load recipes. <button type="button" (click)="recipes.reload()">Try again</button>
+    } @else if (recipes.hasValue()) {
+      @let count = recipes.value().length;
+      @if (count) {
+        {{ count }} {{ count === 1 ? 'recipe' : 'recipes' }} on the map
+        <button type="button" (click)="showAll()">Fit to map</button>
+      } @else {
+        No recipes with a mapped {{ source() === 'AUTHOR' ? 'author region' : 'origin' }} yet.
+      }
+    }
+  </div>
+  @if (tileError()) {
+    <div class="status" role="alert">
+      Parts of the map couldn’t load.
+      <button type="button" (click)="retryTiles()">Retry map</button>
+    </div>
+  }
+  <div #map class="map" role="region" aria-label="Interactive recipe map"></div>
+</main>

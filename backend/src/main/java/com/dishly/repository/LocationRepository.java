@@ -8,6 +8,6 @@ import com.dishly.model.Location;
 
 public interface LocationRepository extends JpaRepository<Location, Long> {
 
-	/** Returns the prepared locations; places typed in as a recipe origin have no coordinates. */
+	/** Only places with known coordinates can be used as a profile region. */
 	List<Location> findByLatitudeIsNotNull();
 }

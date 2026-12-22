@@ -29,6 +29,7 @@ import com.dishly.repository.RecipeRepository;
 import com.dishly.repository.RecipeRepository.RecipeSummary;
 import com.dishly.service.RecipeManagementService;
 import com.dishly.service.RecipeMediaStorage;
+import com.dishly.service.OriginGeocoder;
 
 @Service
 public class RecipeManagementServiceImpl implements RecipeManagementService {
@@ -41,12 +42,14 @@ public class RecipeManagementServiceImpl implements RecipeManagementService {
 	private final RecipeManagementRepository repository;
 	private final RecipeRepository recipeRepository;
 	private final RecipeMediaStorage mediaStorage;
+	private final OriginGeocoder geocoder;
 
 	public RecipeManagementServiceImpl(RecipeManagementRepository repository, RecipeRepository recipeRepository,
-			RecipeMediaStorage mediaStorage) {
+			RecipeMediaStorage mediaStorage, OriginGeocoder geocoder) {
 		this.repository = repository;
 		this.recipeRepository = recipeRepository;
 		this.mediaStorage = mediaStorage;
+		this.geocoder = geocoder;
 	}
 
 	@Transactional(readOnly = true)
@@ -177,6 +180,7 @@ public class RecipeManagementServiceImpl implements RecipeManagementService {
 
 	/** Stores the new files, which are removed again if the transaction rolls back, and builds the recipe. */
 	private NewRecipe toNewRecipe(RecipeRequest request, RecipeFiles files) {
+		Long originId = originLocation(request);
 		List<String> storedFiles = new ArrayList<>();
 		deleteFilesAfter(TransactionSynchronization.STATUS_ROLLED_BACK, storedFiles);
 
@@ -207,7 +211,7 @@ public class RecipeManagementServiceImpl implements RecipeManagementService {
 
 		return new NewRecipe(request.title().strip(), request.mealTypeCode(), request.dishTypeCode(),
 				request.dietTypeCode(), request.servings(), request.totalMinutes(), coverPath, galleryPaths,
-				videoLocation, blankToNull(request.story()), originLocation(request), ingredients, steps);
+				videoLocation, blankToNull(request.story()), originId, ingredients, steps);
 	}
 
 	private static Set<String> mediaPaths(NewRecipe recipe) {
@@ -227,7 +231,18 @@ public class RecipeManagementServiceImpl implements RecipeManagementService {
 		if (country == null && region == null && city == null) {
 			return null;
 		}
-		return repository.findOrCreateLocation(country, region, city);
+		var existing = repository.findOrigin(country, region, city);
+		if (existing.isPresent() && existing.get().mapped()) {
+			return existing.get().id();
+		}
+		var point = geocoder.locate(country, region, city);
+		if (existing.isEmpty()) {
+			return repository.insertOrigin(country, region, city, point.lat(), point.lon());
+		}
+		// Older recipes may already reference a place entered before geocoding was available.
+		long id = existing.get().id();
+		repository.setCoordinates(id, point.lat(), point.lon());
+		return id;
 	}
 
 	private RecipeCard card(long recipeId) {
