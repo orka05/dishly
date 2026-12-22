@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.dishly.dto.RecipeCard;
@@ -117,8 +118,12 @@ public class RecipeManagementServiceImpl implements RecipeManagementService {
 		requireKnown(Catalog.MEAL_TYPES, List.of(request.mealTypeCode()), "Unknown meal type.");
 		requireKnown(Catalog.DISH_TYPES, List.of(request.dishTypeCode()), "Unknown dish type.");
 		requireKnown(Catalog.DIET_TYPES, List.of(request.dietTypeCode()), "Unknown diet type.");
+		validateIngredients(request.ingredients());
+		validateSteps(request.steps(), files.stepPhotos());
+		validateMedia(request, files, currentMedia);
+	}
 
-		var ingredients = request.ingredients();
+	private void validateIngredients(List<RecipeRequest.Ingredient> ingredients) {
 		if (!repository.containsAllIngredients(ingredients.stream().map(RecipeRequest.Ingredient::ingredientId)
 				.toList())) {
 			throw badRequest("Unknown ingredient.");
@@ -131,8 +136,9 @@ public class RecipeManagementServiceImpl implements RecipeManagementService {
 				.filter(ingredient -> ingredient.quantity() != null)
 				.map(RecipeRequest.Ingredient::unitCode)
 				.toList(), "Unknown measurement unit.");
+	}
 
-		var steps = request.steps();
+	private void validateSteps(List<RecipeRequest.Step> steps, List<MultipartFile> stepPhotos) {
 		requireKnown(Catalog.PREPARATION_TYPES,
 				steps.stream().map(RecipeRequest.Step::preparationTypeCode).toList(),
 				"Unknown preparation type.");
@@ -146,10 +152,12 @@ public class RecipeManagementServiceImpl implements RecipeManagementService {
 						+ ".");
 			}
 		}
-		if (steps.stream().mapToInt(RecipeRequest.Step::photoCount).sum() != files.stepPhotos().size()) {
+		if (steps.stream().mapToInt(RecipeRequest.Step::photoCount).sum() != stepPhotos.size()) {
 			throw badRequest("The step photos do not match the steps.");
 		}
+	}
 
+	private static void validateMedia(RecipeRequest request, RecipeFiles files, Set<String> currentMedia) {
 		if ((files.cover() == null) == (request.existingCover() == null)) {
 			throw badRequest("Add one cover photo.");
 		}
@@ -193,25 +201,31 @@ public class RecipeManagementServiceImpl implements RecipeManagementService {
 				? mediaPath(storedFiles, mediaStorage.saveVideo(files.video()))
 				: request.existingVideo() != null ? request.existingVideo() : blankToNull(request.videoUrl());
 
-		List<NewStep> steps = new ArrayList<>();
-		int nextStepPhoto = 0;
-		for (RecipeRequest.Step step : request.steps()) {
-			List<String> photoPaths = new ArrayList<>(step.existingPhotos());
-			for (int photo = 0; photo < step.photoCount(); photo++) {
-				photoPaths.add(mediaPath(storedFiles, mediaStorage.saveImage(files.stepPhotos().get(nextStepPhoto++))));
-			}
-			steps.add(new NewStep(blankToNull(step.title()), step.instructions().strip(), step.preparationTypeCode(),
-					step.durationMinutes(), photoPaths));
-		}
-
 		List<NewIngredient> ingredients = request.ingredients().stream()
 				.map(ingredient -> new NewIngredient(ingredient.ingredientId(), ingredient.quantity(),
 						ingredient.quantity() == null ? null : ingredient.unitCode(), blankToNull(ingredient.notes())))
 				.toList();
+		List<NewStep> steps = toNewSteps(request.steps(), files.stepPhotos(), storedFiles);
 
 		return new NewRecipe(request.title().strip(), request.mealTypeCode(), request.dishTypeCode(),
 				request.dietTypeCode(), request.servings(), request.totalMinutes(), coverPath, galleryPaths,
 				videoLocation, blankToNull(request.story()), originId, ingredients, steps);
+	}
+
+	/** Step photos arrive in step order, so each step takes its {@code photoCount} next files. */
+	private List<NewStep> toNewSteps(List<RecipeRequest.Step> requestSteps, List<MultipartFile> stepPhotos,
+			List<String> storedFiles) {
+		var photos = stepPhotos.iterator();
+		List<NewStep> steps = new ArrayList<>();
+		for (RecipeRequest.Step step : requestSteps) {
+			List<String> photoPaths = new ArrayList<>(step.existingPhotos());
+			for (int photo = 0; photo < step.photoCount(); photo++) {
+				photoPaths.add(mediaPath(storedFiles, mediaStorage.saveImage(photos.next())));
+			}
+			steps.add(new NewStep(blankToNull(step.title()), step.instructions().strip(), step.preparationTypeCode(),
+					step.durationMinutes(), photoPaths));
+		}
+		return steps;
 	}
 
 	private static Set<String> mediaPaths(NewRecipe recipe) {
