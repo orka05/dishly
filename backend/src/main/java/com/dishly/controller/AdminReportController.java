@@ -7,9 +7,9 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
+import com.dishly.dto.AdminReport;
+import com.dishly.dto.ReportDecision;
 import com.dishly.service.AdminReportService;
-import com.dishly.service.AdminReportService.Decision;
-import com.dishly.service.AdminReportService.Report;
 import jakarta.validation.Valid;
 
 @RestController
@@ -22,18 +22,19 @@ public class AdminReportController {
 	}
 
 	@GetMapping
-	public List<Report> list() {
+	public List<AdminReport> list() {
 		return reports.list();
 	}
 
 	@GetMapping("/{id}")
-	public Report get(@PathVariable long id) {
+	public AdminReport get(@PathVariable long id) {
 		return reports.get(id);
 	}
 
 	@PatchMapping("/{id}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
-	public void decide(@AuthenticationPrincipal Jwt jwt, @PathVariable long id, @Valid @RequestBody Decision decision) {
+	public void decide(@AuthenticationPrincipal Jwt jwt, @PathVariable long id,
+			@Valid @RequestBody ReportDecision decision) {
 		reports.decide(Long.parseLong(jwt.getSubject()), id, decision);
 	}
 }
