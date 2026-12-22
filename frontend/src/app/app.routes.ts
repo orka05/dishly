@@ -23,6 +23,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/home-page/home-page').then((module) => module.HomePage),
   },
   {
+    path: 'map',
+    loadComponent: () => import('./features/recipe-map/recipe-map').then((m) => m.RecipeMap),
+    title: 'Recipe map | Dishly',
+  },
+  {
     path: 'recipes/new',
     loadComponent: () =>
       import('./features/recipe-form/recipe-form-page').then((module) => module.RecipeFormPage),
@@ -50,11 +55,14 @@ export const routes: Routes = [
   {
     path: 'my-ingredients',
     loadComponent: () =>
-      import('./features/user-ingredients/user-ingredients').then((module) => module.UserIngredients),
+      import('./features/user-ingredients/user-ingredients').then(
+        (module) => module.UserIngredients,
+      ),
     canActivate: [
-      () => inject(AuthSession).user()?.role === 'ADMIN'
-        ? inject(Router).createUrlTree(['/admin'])
-        : true,
+      () =>
+        inject(AuthSession).user()?.role === 'ADMIN'
+          ? inject(Router).createUrlTree(['/admin'])
+          : true,
     ],
     title: 'My Ingredients | Dishly',
   },

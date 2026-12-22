@@ -1,3 +1,13 @@
+export type MapSource = 'AUTHOR' | 'ORIGIN';
+
+export interface RecipeMarker {
+  readonly id: number;
+  readonly title: string;
+  readonly location: string;
+  readonly latitude: number;
+  readonly longitude: number;
+}
+
 export interface RecipeCard {
   readonly id: number;
   readonly authorId: number;

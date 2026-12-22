@@ -72,20 +72,33 @@ public class RecipeManagementRepositoryImpl implements RecipeManagementRepositor
 	}
 
 	@Override
-	public long findOrCreateLocation(String country, String region, String city) {
+	public Optional<Origin> findOrigin(String country, String region, String city) {
 		// A missing region still matches a known city, and places with coordinates are preferred so the recipe
 		// can be shown on the map.
 		return jdbcTemplate.query("""
-				SELECT id FROM locations
+				SELECT id, latitude IS NOT NULL AS mapped FROM locations
 				WHERE lower(country) IS NOT DISTINCT FROM lower(?)
 				  AND lower(city) IS NOT DISTINCT FROM lower(?)
-				  AND ((?::text IS NULL AND ?::text IS NOT NULL) OR lower(region) IS NOT DISTINCT FROM lower(?))
+				  AND ((?::text IS NULL AND ?::text IS NOT NULL AND latitude IS NOT NULL)
+				       OR lower(region) IS NOT DISTINCT FROM lower(?))
 				ORDER BY latitude IS NULL, id
 				LIMIT 1
-				""", (row, index) -> row.getLong("id"), country, city, region, city, region).stream().findFirst()
-				.orElseGet(() -> jdbcTemplate.queryForObject(
-						"INSERT INTO locations (country, region, city) VALUES (?, ?, ?) RETURNING id",
-						Long.class, country, region, city));
+				""", (row, index) -> new Origin(row.getLong("id"), row.getBoolean("mapped")),
+				country, city, region, city, region).stream().findFirst();
+	}
+
+	@Override
+	public long insertOrigin(String country, String region, String city, double latitude, double longitude) {
+		return jdbcTemplate.queryForObject("""
+				INSERT INTO locations (country, region, city, latitude, longitude)
+				VALUES (?, ?, ?, ?, ?) RETURNING id
+				""", Long.class, country, region, city, latitude, longitude);
+	}
+
+	@Override
+	public void setCoordinates(long id, double latitude, double longitude) {
+		jdbcTemplate.update("UPDATE locations SET latitude = ?, longitude = ? WHERE id = ? AND latitude IS NULL",
+				latitude, longitude, id);
 	}
 
 	@Override

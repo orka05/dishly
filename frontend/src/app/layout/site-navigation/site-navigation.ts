@@ -25,6 +25,7 @@ export class SiteNavigation {
 
   protected readonly navigation = computed<readonly NavigationItem[]>(() => [
     { label: 'Home', icon: 'home.png', path: '/' },
+    { label: 'Map', icon: 'map.svg', path: '/map' },
     { label: 'My Ingredients', icon: 'ingredients.svg', path: '/my-ingredients' },
     { label: 'Groceries', icon: 'groceries.png' },
     this.session.isLoggedIn()
