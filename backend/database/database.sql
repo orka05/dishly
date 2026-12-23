@@ -26,6 +26,32 @@ CREATE TABLE app_users (
 CREATE UNIQUE INDEX app_users_username_uq ON app_users (lower(username));
 CREATE UNIQUE INDEX app_users_email_uq ON app_users (lower(email));
 
+CREATE TABLE notifications (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    recipient_id bigint NOT NULL REFERENCES app_users ON DELETE CASCADE,
+    type text NOT NULL,
+    message text NOT NULL CHECK (btrim(message) <> ''),
+    link text,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    is_read boolean NOT NULL DEFAULT false,
+    expiry_ingredient_id bigint,
+    expires_on date
+);
+CREATE INDEX notifications_inbox_idx ON notifications (recipient_id, created_at DESC, id DESC);
+
+CREATE UNIQUE INDEX notifications_expiry_idx ON notifications (recipient_id, expiry_ingredient_id, expires_on)
+    WHERE type = 'INGREDIENT_EXPIRY';
+
+CREATE TABLE shopping_reminders (
+    recipient_id bigint NOT NULL REFERENCES app_users ON DELETE CASCADE,
+    list_key text NOT NULL,
+    message text NOT NULL,
+    link text,
+    due_at timestamptz NOT NULL,
+    PRIMARY KEY (recipient_id, list_key)
+);
+CREATE INDEX shopping_reminders_due_idx ON shopping_reminders (due_at);
+
 CREATE TABLE account_tokens (
     token_hash bytea PRIMARY KEY CHECK (octet_length(token_hash) = 32),
     user_id bigint NOT NULL REFERENCES app_users ON DELETE CASCADE,
@@ -59,7 +85,7 @@ CREATE TABLE ingredient_category_suggestions (
     ingredient_id bigint NOT NULL REFERENCES ingredients ON DELETE CASCADE,
     suggested_by bigint REFERENCES app_users ON DELETE SET NULL,
     name text NOT NULL CHECK (char_length(btrim(name)) BETWEEN 1 AND 120),
-    explanation text NOT NULL CHECK (btrim(explanation) <> ''),
+    explanation text CHECK (btrim(explanation) <> ''),
     status text NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'ACCEPTED', 'REJECTED')),
     created_at timestamptz NOT NULL DEFAULT now(),
     reviewed_at timestamptz,
@@ -70,8 +96,13 @@ CREATE TABLE ingredient_category_suggestions (
 CREATE TABLE user_ingredients (
     user_id bigint NOT NULL REFERENCES app_users ON DELETE CASCADE,
     ingredient_id bigint NOT NULL REFERENCES ingredients ON DELETE CASCADE,
+    brand text CHECK (btrim(brand) <> ''),
+    quantity numeric(12,3) CHECK (quantity > 0),
+    unit_code text REFERENCES measurement_units,
+    expires_on date,
     PRIMARY KEY (user_id, ingredient_id)
 );
+CREATE INDEX user_ingredients_expiry_idx ON user_ingredients (expires_on) WHERE expires_on IS NOT NULL;
 
 CREATE TABLE ingredient_allergens (
     ingredient_id bigint NOT NULL REFERENCES ingredients ON DELETE CASCADE,
@@ -194,5 +225,32 @@ LEFT JOIN (
     SELECT recipe_id, array_agg(allergen_name ORDER BY allergen_name) AS allergen_names
     FROM recipe_allergens GROUP BY recipe_id
 ) a ON a.recipe_id = r.id;
+
+CREATE TABLE content_reports (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    reporter_id bigint NOT NULL REFERENCES app_users,
+    recipe_id bigint,
+    profile_id bigint,
+    target_title text NOT NULL,
+    target_type text NOT NULL,
+    CONSTRAINT content_reports_target_check CHECK (
+        (target_type IN ('RECIPE', 'PHOTO') AND recipe_id IS NOT NULL AND profile_id IS NULL)
+        OR (target_type = 'AVATAR' AND recipe_id IS NULL AND profile_id IS NOT NULL AND profile_id <> reporter_id)
+    ),
+    target_ref text NOT NULL,
+    reason text NOT NULL CHECK (btrim(reason) <> ''),
+    created_at timestamptz NOT NULL DEFAULT now(),
+    status text NOT NULL DEFAULT 'NEW' CHECK (status IN ('NEW', 'ACCEPTED', 'REJECTED', 'WITHDRAWN'))
+);
+-- Preserve the reported identity and title even after content removal.
+CREATE INDEX content_reports_owner_idx ON content_reports (reporter_id, created_at DESC, id DESC);
+
+ALTER TABLE content_reports
+    ADD COLUMN decided_at timestamptz,
+    ADD COLUMN decided_by bigint REFERENCES app_users,
+    ADD COLUMN rejection_reason text,
+    ADD COLUMN content_removed boolean NOT NULL DEFAULT false,
+    ADD CONSTRAINT report_removal_check CHECK (NOT content_removed OR status = 'ACCEPTED');
+CREATE INDEX content_reports_status_idx ON content_reports (status, created_at DESC);
 
 COMMIT;

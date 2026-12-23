@@ -21,7 +21,7 @@ public class ProfileRecipeRepositoryImpl implements ProfileRecipeRepository {
 	@Override
 	public List<RecipeCard> findByAuthor(long authorId) {
 		return jdbcTemplate.query("""
-				SELECT id, title, cover_image_path, total_minutes, servings,
+				SELECT id, author_id, title, cover_image_path, total_minutes, servings,
 				       average_rating, rating_count, created_at
 				FROM recipe_cards
 				WHERE author_id = ?
@@ -32,7 +32,7 @@ public class ProfileRecipeRepositoryImpl implements ProfileRecipeRepository {
 	@Override
 	public List<RecipeCard> findFavorites(long userId) {
 		return jdbcTemplate.query("""
-				SELECT card.id, card.title, card.cover_image_path, card.total_minutes, card.servings,
+				SELECT card.id, card.author_id, card.title, card.cover_image_path, card.total_minutes, card.servings,
 				       card.average_rating, card.rating_count, card.created_at
 				FROM favorite_recipes favorite
 				JOIN recipe_cards card ON card.id = favorite.recipe_id
@@ -59,11 +59,5 @@ public class ProfileRecipeRepositoryImpl implements ProfileRecipeRepository {
 	@Override
 	public void deleteFavorite(long userId, long recipeId) {
 		jdbcTemplate.update("DELETE FROM favorite_recipes WHERE user_id = ? AND recipe_id = ?", userId, recipeId);
-	}
-
-	/** Deletes the recipe only if it belongs to the given author. Returns whether a recipe was deleted. */
-	@Override
-	public boolean deleteOwnRecipe(long recipeId, long authorId) {
-		return jdbcTemplate.update("DELETE FROM recipes WHERE id = ? AND author_id = ?", recipeId, authorId) == 1;
 	}
 }

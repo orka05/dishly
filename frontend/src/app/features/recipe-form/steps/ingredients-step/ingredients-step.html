@@ -1,0 +1,121 @@
+<div class="picker">
+  <label class="field">
+    <span class="field__label">Add an ingredient</span>
+    <input
+      class="field__input picker__search"
+      type="search"
+      role="combobox"
+      placeholder="Search ingredients, e.g. flour"
+      autocomplete="off"
+      aria-controls="ingredient-results"
+      [attr.aria-expanded]="results().length > 0"
+      [value]="query()"
+      (input)="search($any($event.target).value)"
+      (keydown)="onSearchKeydown($event)"
+    />
+  </label>
+
+  @let matches = results();
+  @if (matches.length) {
+    <ul id="ingredient-results" class="picker__results" role="listbox">
+      @for (ingredient of matches; track ingredient.id; let index = $index) {
+        <li
+          role="option"
+          [attr.aria-selected]="index === activeIndex()"
+          (mousedown)="$event.preventDefault()"
+          (click)="add(ingredient)"
+        >
+          <span>
+            {{ ingredient.name }}
+            @if (ingredient.brand) {
+              <span class="brand">{{ ingredient.brand }}</span>
+            }
+          </span>
+          <span class="picker__category">{{ ingredient.category }}</span>
+        </li>
+      }
+    </ul>
+  } @else if (query().trim()) {
+    <p class="picker__empty">No ingredients match “{{ query().trim() }}”.</p>
+  }
+</div>
+
+@if (rows().length) {
+  <ul class="ingredient-list">
+    @for (row of rows().controls; track row; let index = $index) {
+      @let ingredient = ingredientsById().get(row.controls.ingredientId.value);
+      <li class="ingredient" [formGroup]="row">
+        <div class="ingredient__name">
+          <strong>{{ ingredient?.name }}</strong>
+          @if (ingredient?.brand) {
+            <span class="brand">{{ ingredient?.brand }}</span>
+          }
+          @for (allergen of ingredient?.allergens; track allergen) {
+            <span class="allergen allergen--small">{{ allergen }}</span>
+          }
+        </div>
+
+        <label class="ingredient__amount">
+          <span class="visually-hidden">Quantity of {{ ingredient?.name }}</span>
+          <input
+            class="field__input"
+            type="number"
+            formControlName="quantity"
+            min="0"
+            step="any"
+            placeholder="Qty"
+          />
+        </label>
+        <label class="ingredient__unit">
+          <span class="visually-hidden">Unit of {{ ingredient?.name }}</span>
+          <select class="field__input" formControlName="unitCode">
+            @for (unit of options().units; track unit.code) {
+              <option [value]="unit.code">{{ unit.name }}</option>
+            }
+          </select>
+        </label>
+        <label class="ingredient__notes">
+          <span class="visually-hidden">Note for {{ ingredient?.name }}</span>
+          <input
+            class="field__input"
+            formControlName="notes"
+            placeholder="Note, e.g. finely chopped"
+            [attr.maxlength]="textMaxLength"
+          />
+        </label>
+        <button
+          type="button"
+          class="icon-button icon-button--danger"
+          [attr.aria-label]="'Remove ' + ingredient?.name"
+          (click)="remove(index)"
+        >
+          ×
+        </button>
+
+        @if (error(row.controls.quantity); as message) {
+          <p class="field__error ingredient__error">{{ message }}</p>
+        }
+      </li>
+    }
+  </ul>
+  <p class="field__hint">Leave the quantity empty for ingredients like “salt to taste”.</p>
+} @else {
+  <div class="empty" [class.empty--error]="rows().touched">
+    <strong>No ingredients yet</strong>
+    <span>Search above and add at least one ingredient.</span>
+  </div>
+}
+
+<section class="allergens" aria-labelledby="allergens-title">
+  <h3 id="allergens-title" class="allergens__title">Allergens</h3>
+  @if (allergens().length) {
+    <div class="allergens__list">
+      @for (allergen of allergens(); track allergen) {
+        <span class="allergen">{{ allergen }}</span>
+      }
+    </div>
+  } @else {
+    <p class="field__hint">None detected from the chosen ingredients.</p>
+  }
+  <p class="field__hint">Detected automatically from the ingredients.</p>
+</section>

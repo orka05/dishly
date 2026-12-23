@@ -1,7 +1,13 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 
-import { PantryRecipes, RecipeCard, RecipeDetails } from './models/recipe.models';
+import {
+  MapSource,
+  PantryRecipes,
+  RecipeCard,
+  RecipeDetails,
+  RecipeMarker,
+} from './models/recipe.models';
 
 @Injectable({ providedIn: 'root' })
 export class RecipeApi {
@@ -15,6 +21,10 @@ export class RecipeApi {
 
   getDetails(id: string) {
     return this.http.get<RecipeDetails>(this.baseUrl + '/' + encodeURIComponent(id));
+  }
+
+  getMarkers(source: MapSource) {
+    return this.http.get<RecipeMarker[]>(this.baseUrl + '/map', { params: { source } });
   }
 
   getPantryRecipes() {

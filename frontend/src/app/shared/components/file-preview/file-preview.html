@@ -1,0 +1,5 @@
+@if (isVideo()) {
+  <video [src]="url()" [controls]="showControls()" muted preload="metadata"></video>
+} @else {
+  <img [src]="url()" alt="" />
+}

@@ -28,4 +28,13 @@
 </a>
 
 <app-favorite-button class="meal-favorite" [recipe]="meal()" />
+<app-photo-menu
+  [photo]="{
+    kind: 'PHOTO',
+    authorId: meal().authorId,
+    recipeId: meal().id,
+    title: meal().title,
+    reference: meal().coverImagePath
+  }"
+/>
 <ng-content />

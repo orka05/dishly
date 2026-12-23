@@ -1,10 +1,10 @@
-import { inject, NgModule } from '@angular/core';
-import { Router, RouterModule, Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, Routes } from '@angular/router';
 import { userGuard } from './core/guards/auth-guard';
 import { AuthSession } from './core/services/auth-session';
 import { resolveRecipe } from './features/recipe-page/recipe-resolver';
 
-const routes: Routes = [
+export const routes: Routes = [
   {
     path: 'admin',
     loadComponent: () =>
@@ -23,10 +23,52 @@ const routes: Routes = [
     loadComponent: () => import('./features/home-page/home-page').then((module) => module.HomePage),
   },
   {
+    path: 'map',
+    loadComponent: () => import('./features/recipe-map/recipe-map').then((m) => m.RecipeMap),
+    title: 'Recipe map | Dishly',
+  },
+  {
+    path: 'recipes/new',
+    loadComponent: () =>
+      import('./features/recipe-form/recipe-form-page').then((module) => module.RecipeFormPage),
+    canActivate: [userGuard],
+    title: 'New recipe | Dishly',
+  },
+  {
+    path: 'recipes/:id/edit',
+    loadComponent: () =>
+      import('./features/recipe-form/recipe-form-page').then((module) => module.RecipeFormPage),
+    canActivate: [userGuard],
+    title: 'Edit recipe | Dishly',
+  },
+  {
     path: 'recipes/:id',
     loadComponent: () =>
       import('./features/recipe-page/recipe-page').then((module) => module.RecipePage),
     resolve: { recipe: resolveRecipe },
+  },
+  {
+    path: 'my-reports',
+    redirectTo: '/profile?tab=reports',
+    pathMatch: 'full',
+  },
+  {
+    path: 'my-ingredients',
+    loadComponent: () =>
+      import('./features/user-ingredients/user-ingredients').then(
+        (module) => module.UserIngredients,
+      ),
+    canActivate: [
+      () =>
+        inject(AuthSession).user()?.role === 'ADMIN'
+          ? inject(Router).createUrlTree(['/admin'])
+          : true,
+    ],
+    title: 'My Ingredients | Dishly',
+  },
+  {
+    path: 'category-suggestions/new',
+    redirectTo: 'profile',
   },
   {
     path: 'profile',
@@ -48,14 +90,3 @@ const routes: Routes = [
   },
   { path: '**', redirectTo: '' },
 ];
-
-@NgModule({
-  imports: [
-    RouterModule.forRoot(routes, {
-      bindToComponentInputs: true,
-      scrollPositionRestoration: 'enabled',
-    }),
-  ],
-  exports: [RouterModule],
-})
-export class AppRoutingModule {}

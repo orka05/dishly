@@ -1,0 +1,102 @@
+dialog,
+.toast {
+  width: min(440px, calc(100vw - 32px));
+  border: 1px solid #ebdfd2;
+  border-radius: 20px;
+  box-shadow: 0 18px 60px #43230029;
+  color: #271f18;
+  background: white;
+  font:
+    15px/1.45 Nunito,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+dialog {
+  padding: 0;
+  max-height: 80dvh;
+}
+dialog::backdrop {
+  background: #261b1259;
+}
+header,
+footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+header {
+  position: sticky;
+  top: 0;
+  background: white;
+  padding: 20px 24px;
+  border-bottom: 1px solid #ebdfd2;
+}
+h2 {
+  font:
+    700 23px 'DM Sans',
+    sans-serif;
+  margin: 0;
+}
+button {
+  cursor: pointer;
+  border: 0;
+  background: transparent;
+  color: #994000;
+  font:
+    800 14px Nunito,
+    sans-serif;
+  padding: 6px 0;
+}
+button:hover {
+  text-decoration: underline;
+}
+button:disabled {
+  opacity: 0.55;
+}
+header button {
+  font-size: 26px;
+  width: 38px;
+}
+article,
+dialog > p {
+  padding: 16px 24px;
+  border-bottom: 1px solid #f1e9e0;
+}
+p {
+  margin: 6px 0;
+}
+.meta,
+header span {
+  color: #726156;
+  font-size: 13px;
+}
+.unread {
+  background: #fff7eb;
+  box-shadow: inset 4px 0 #f90;
+}
+.unread p {
+  font-weight: 800;
+}
+.unread .meta:before {
+  content: '';
+  display: inline-block;
+  border-radius: 50%;
+  width: 8px;
+  height: 8px;
+  background: #bd5000;
+  margin-right: 6px;
+}
+.toast {
+  position: fixed;
+  right: 16px;
+  top: 16px;
+  z-index: 1000;
+  text-align: left;
+  padding: 18px 22px;
+  border-left: 5px solid #f90;
+}
+strong {
+  display: block;
+  color: #994000;
+}

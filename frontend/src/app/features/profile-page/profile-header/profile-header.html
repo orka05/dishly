@@ -1,8 +1,11 @@
 @let user = profile();
 <section class="profile-header" aria-label="Profile">
-  <div class="avatar" aria-hidden="true">
+  <div class="avatar">
     @if (user.avatarUrl; as avatar) {
       <img [src]="avatar" alt="" />
+      @if (!isOwnProfile()) {
+        <app-photo-menu [photo]="{kind: 'AVATAR', title: user.username, reference: avatar}" />
+      }
     } @else {
       {{ user.username.charAt(0).toUpperCase() }}
     }

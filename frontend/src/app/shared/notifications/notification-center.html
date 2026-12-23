@@ -1,0 +1,57 @@
+<dialog #dialog aria-labelledby="inbox-title" (close)="inbox.open.set(false)">
+  <header>
+    <div>
+      <h2 id="inbox-title">Notifications</h2>
+      <span>{{ inbox.unread() }} unread</span>
+    </div>
+    <button type="button" aria-label="Close notifications" (click)="dialog.close()">&#215;</button>
+  </header>
+  @if (inbox.offline()) {
+    <p role="status">
+      Reconnecting to live updates&hellip; <button (click)="inbox.reload()">Refresh</button>
+    </p>
+  }
+  @if (inbox.error()) {
+    <p role="alert">{{ inbox.error() }} <button (click)="inbox.reload()">Reload</button></p>
+  }
+  @if (inbox.loading()) {
+    <p role="status">Loading notifications&hellip;</p>
+  }
+  @for (item of inbox.items(); track item.id) {
+    <article [class.unread]="!item.read">
+      <div class="meta">
+        {{ item.type.replaceAll('_', ' ') | titlecase }} &middot;
+        {{ item.createdAt | date: 'medium' }}
+      </div>
+      <p>{{ item.message }}</p>
+      <footer>
+        <button [disabled]="inbox.pending() !== null" (click)="inbox.toggle(item)">
+          {{ item.read ? 'Mark as unread' : 'Mark as read' }}
+        </button>
+        @if (item.link) {
+          <button (click)="navigate(item.link)">
+            @switch (item.type) {
+              @case ('NEW_REPORT') { Open report }
+              @case ('INGREDIENT_EXPIRY') { View my ingredients }
+              @default { View details }
+            } &rarr;
+          </button>
+        }
+      </footer>
+    </article>
+  } @empty {
+    @if (!inbox.loading() && !inbox.error()) {
+      <p>No notifications yet.</p>
+    }
+  }
+</dialog>
+<div role="status">
+  @if (inbox.toast(); as notice) {
+    @if (!inbox.open()) {
+      <button class="toast" (click)="notice.type === 'NEW_REPORT' && notice.link ? navigate(notice.link) : inbox.show()">
+        <strong>{{ notice.type === 'INGREDIENT_EXPIRY' ? 'Ingredient expiring soon' : notice.type === 'NEW_REPORT' ? 'New report' : 'New notification' }}</strong>
+        {{ notice.message }}
+      </button>
+    }
+  }
+</div>

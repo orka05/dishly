@@ -126,18 +126,10 @@ public class ProfileServiceImpl implements ProfileService {
 		}
 	}
 
-	@Transactional
-	@Override
-	public void deleteRecipe(long userId, long recipeId) {
-		if (!recipeRepository.deleteOwnRecipe(recipeId, userId)) {
-			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Recipe not found.");
-		}
-	}
-
 	@Transactional(readOnly = true)
 	@Override
 	public List<LocationResponse> getLocations() {
-		return locationRepository.findAll().stream()
+		return locationRepository.findByLatitudeIsNotNull().stream()
 				.map(LocationResponse::from)
 				.sorted((a, b) -> a.label().compareToIgnoreCase(b.label()))
 				.toList();

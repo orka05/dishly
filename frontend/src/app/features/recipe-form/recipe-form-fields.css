@@ -1,0 +1,155 @@
+/* Field styles shared by every step of the recipe form; they match the profile edit dialog. */
+
+:host {
+  display: block;
+}
+
+.field-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--columns, 2), minmax(0, 1fr));
+  gap: 0 16px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 18px;
+  min-width: 0;
+}
+
+.field__label {
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.field__optional {
+  color: #635950;
+  font-weight: 400;
+}
+
+.field__input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid #e6ddd4;
+  border-radius: 12px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+}
+
+.field__input:focus {
+  border-color: #ff8000;
+  outline: none;
+}
+
+.field__input.ng-invalid.ng-touched,
+.field__input--invalid {
+  border-color: #e5533d;
+}
+
+.field__textarea {
+  padding: 12px 14px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.field__hint {
+  color: #635950;
+  font-size: 12px;
+}
+
+.field__error {
+  margin: 0;
+  color: #e5533d;
+  font-size: 12px;
+}
+
+.field__counter {
+  align-self: flex-end;
+}
+
+.section-title {
+  margin: 28px 0 4px;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.section-title:first-child {
+  margin-top: 0;
+}
+
+.section-hint {
+  margin: 0 0 4px;
+  color: #635950;
+  font-size: 14px;
+}
+
+.icon-button {
+  display: grid;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid #e6ddd4;
+  border-radius: 50%;
+  background: #fff;
+  color: #181614;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.icon-button:hover:not(:disabled) {
+  border-color: #f0b878;
+  background: #ffebcf;
+  color: #b94a00;
+}
+
+.icon-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.icon-button--danger:hover:not(:disabled) {
+  border-color: #f3b8ad;
+  background: #fde4df;
+  color: #c0392b;
+}
+
+.add-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 10px 16px;
+  border: 1px dashed #f0b878;
+  border-radius: 12px;
+  background: #fffdfa;
+  color: #b94a00;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.add-button:hover {
+  background: #ffebcf;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .field-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

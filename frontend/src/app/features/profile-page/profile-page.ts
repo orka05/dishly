@@ -2,7 +2,7 @@ import { Location } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, input, linkedSignal, signal, viewChild } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Observable, switchMap } from 'rxjs';
 
 import { ProfileChanges, UserProfile } from '../../core/models/profile.models';
@@ -14,27 +14,43 @@ import { ProfileApi } from '../../core/services/profile-api';
 import { SiteNavigation } from '../../layout/site-navigation/site-navigation';
 import { ConfirmDialog } from '../../shared/components/confirm-dialog/confirm-dialog';
 import { MealCard } from '../../shared/components/meal-card/meal-card';
+import { CategorySuggestionForm } from '../category-suggestion-form/category-suggestion-form';
 import { ProfileEditDialog } from './profile-edit-dialog/profile-edit-dialog';
 import { ProfileHeader } from './profile-header/profile-header';
 
-type ProfileTab = 'recipes' | 'favorites';
+import { MyReports } from '../reports/my-reports';
+
+type ProfileTab = 'recipes' | 'favorites' | 'reports';
 
 /** `/profile` shows the logged-in user's own profile; `/profile/:username` shows anyone's profile. */
 @Component({
   selector: 'app-profile-page',
-  imports: [SiteNavigation, ProfileHeader, MealCard, ProfileEditDialog, ConfirmDialog],
+  imports: [
+    SiteNavigation,
+    ProfileHeader,
+    MyReports,
+    MealCard,
+    ProfileEditDialog,
+    ConfirmDialog,
+    RouterLink,
+    CategorySuggestionForm,
+  ],
   templateUrl: './profile-page.html',
   styleUrl: './profile-page.css',
 })
 export class ProfilePage {
   /** Route parameter; empty on `/profile`. */
   readonly username = input<string>();
+  readonly tab = input<string>();
 
   private readonly session = inject(AuthSession);
   private readonly router = inject(Router);
   private readonly location = inject(Location);
   private readonly api = inject(ProfileApi);
   protected readonly favorites = inject(FavoriteRecipes);
+  protected readonly isOwnUserProfile = computed(
+    () => this.isOwnProfile() && this.session.user()?.role === 'USER',
+  );
 
   protected readonly isOwnProfile = computed(() => {
     const current = this.session.user()?.username;
@@ -48,9 +64,10 @@ export class ProfilePage {
   });
 
   protected readonly activeTab = linkedSignal<ProfileTab>(() => {
-    return this.isOwnProfile() && recipeNavigationState(this.location).recipeListTab === 'favorites'
-      ? 'favorites'
-      : 'recipes';
+    if (!this.isOwnProfile()) return 'recipes';
+    const tab = this.tab() ?? recipeNavigationState(this.location).recipeListTab;
+    if (tab === 'reports' && this.isOwnUserProfile()) return 'reports';
+    return tab === 'favorites' ? 'favorites' : 'recipes';
   });
 
   protected readonly locations = rxResource({
@@ -76,6 +93,14 @@ export class ProfilePage {
   protected selectTab(tab: ProfileTab): void {
     this.activeTab.set(tab);
     rememberRecipeListTab(this.location, tab);
+    if (this.tab() || tab === 'reports') {
+      void this.router.navigate([], {
+        queryParams: { tab: tab === 'recipes' ? null : tab, report: null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+        state: { recipeListTab: tab },
+      });
+    }
   }
 
   protected saveProfile({ avatar, ...details }: ProfileChanges): void {

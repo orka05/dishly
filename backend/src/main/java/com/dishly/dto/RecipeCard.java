@@ -5,6 +5,7 @@ import java.time.OffsetDateTime;
 
 public record RecipeCard(
         long id,
+        long authorId,
         String title,
         String coverImagePath,
         int totalMinutes,

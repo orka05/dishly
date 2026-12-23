@@ -2,24 +2,30 @@ import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Notifications } from '../../shared/notifications/notifications';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AuthSession } from '../../core/services/auth-session';
 import { AdminCatalogApi } from './admin-catalog-api';
 import { Catalog, CatalogIngredient, CatalogItem, RecipeType } from './admin-catalog.models';
 import { CategorySuggestions } from './category-suggestions';
+import { AdminReports, ReportQueue } from './admin-reports';
 import { CategorySuggestionsState } from './category-suggestions-state';
+
+import { NotificationBell } from '../../shared/notifications/notification-center';
 
 @Component({
   selector: 'app-admin-catalogs',
-  imports: [DatePipe, FormsModule, RouterLink, CategorySuggestions],
-  providers: [CategorySuggestionsState],
+  imports: [NotificationBell, DatePipe, FormsModule, RouterLink, CategorySuggestions, AdminReports],
+  providers: [CategorySuggestionsState, ReportQueue],
   templateUrl: './admin-catalogs.html',
   styleUrls: ['./admin-catalog-shell.css', './admin-catalogs.css', './admin-catalog-editor.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdminCatalogs {
-  protected readonly showSuggestions = signal(false);
+  protected readonly section = signal<'catalog' | 'suggestions' | 'reports'>('catalog');
+  protected readonly reports = inject(ReportQueue);
   private readonly api = inject(AdminCatalogApi);
   private readonly suggestionsState = inject(CategorySuggestionsState);
   protected readonly pendingSuggestionCount = this.suggestionsState.pendingCount;
@@ -105,7 +111,7 @@ export class AdminCatalogs {
       .filter(
         ({ name, usageCount }) =>
           name.toLocaleLowerCase('sr-Latn').includes(term) &&
-          (!filterByUsage || (usageCount > 0) === (usageFilter === 'in-use')),
+          (!filterByUsage || usageCount > 0 === (usageFilter === 'in-use')),
       )
       .sort((a, b) => this.collator.compare(a.name, b.name) * sortDirection);
   });
@@ -131,12 +137,25 @@ export class AdminCatalogs {
   protected ingredientIds = new Set<number>();
   protected ingredientsReady = false;
 
+  protected readonly inbox = inject(Notifications);
+
+  constructor() {
+    inject(ActivatedRoute)
+      .queryParamMap.pipe(takeUntilDestroyed())
+      .subscribe((params) => {
+        const reportId = Number(params.get('report'));
+        if (Number.isSafeInteger(reportId) && reportId > 0 && this.session.user()?.role === 'ADMIN') {
+          this.reports.requested.set(reportId);
+          this.reports.items.reload();
+          this.section.set('reports');
+        }
+        if (params.has('suggestion')) this.section.set('suggestions');
+      });
+  }
+
   async ngOnInit(): Promise<void> {
     await this.request(async () => {
-      const results = await Promise.allSettled([
-        this.loadCatalogs(),
-        this.suggestionsState.load(),
-      ]);
+      const results = await Promise.allSettled([this.loadCatalogs(), this.suggestionsState.load()]);
       if (results[0].status === 'rejected') throw results[0].reason;
     });
   }
@@ -159,8 +178,8 @@ export class AdminCatalogs {
   }
 
   protected showCatalog(): void {
-    if (!this.showSuggestions()) return;
-    this.showSuggestions.set(false);
+    if (this.section() === 'catalog') return;
+    this.section.set('catalog');
     void this.request(() => this.load('ingredient-categories'));
   }
 

@@ -1,0 +1,27 @@
+<label
+  class="drop-zone"
+  [class.drop-zone--dragging]="dragging()"
+  [class.drop-zone--compact]="compact()"
+  [class.drop-zone--invalid]="invalid()"
+  (dragover)="onDragOver($event)"
+  (dragleave)="onDragLeave($event)"
+  (drop)="onDrop($event)"
+>
+  <input
+    type="file"
+    class="drop-zone__input"
+    [accept]="accept()"
+    [multiple]="multiple()"
+    (change)="onSelect($event)"
+  />
+  <svg class="drop-zone__icon" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12 16V4m0 0-4.5 4.5M12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
+  </svg>
+  <span class="drop-zone__label">{{ label() }}</span>
+  @if (hint()) {
+    <span class="drop-zone__hint">{{ hint() }}</span>
+  }
+</label>
+@if (error(); as message) {
+  <p class="drop-zone__error" role="alert">{{ message }}</p>
+}

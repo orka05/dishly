@@ -1,0 +1,83 @@
+:host {
+  display: block;
+}
+
+.drop-zone {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 150px;
+  padding: 20px;
+  border: 2px dashed #f0b878;
+  border-radius: 16px;
+  background: #fffdfa;
+  color: #b94a00;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.drop-zone:hover,
+.drop-zone--dragging {
+  border-color: #ff8000;
+  background: #ffebcf;
+}
+
+.drop-zone:focus-within {
+  outline: 2px solid #ff8000;
+  outline-offset: 2px;
+}
+
+.drop-zone--compact {
+  height: 100%;
+  min-height: 100px;
+  padding: 12px;
+}
+
+.drop-zone--invalid {
+  border-color: #e5533d;
+}
+
+/* Kept in the accessibility tree so the zone can be opened with the keyboard. */
+.drop-zone__input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.drop-zone__icon {
+  width: 28px;
+  height: 28px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.drop-zone__label {
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.drop-zone__hint {
+  color: #635950;
+  font-size: 12px;
+}
+
+.drop-zone--compact .drop-zone__label {
+  font-size: 13px;
+}
+
+.drop-zone__error {
+  margin: 6px 0 0;
+  color: #e5533d;
+  font-size: 12px;
+}

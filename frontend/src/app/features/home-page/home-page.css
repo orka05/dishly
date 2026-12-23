@@ -69,6 +69,61 @@ h1 {
   font-size: 16px;
 }
 
+.results-header,
+.filter-toggle,
+.search-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.results-header {
+  justify-content: space-between;
+  padding-block: 6px;
+}
+
+.filter-toggle,
+.search-row button {
+  border: 1px solid var(--warm-line);
+  border-radius: 24px;
+  background: white;
+  color: var(--accent);
+  padding: 9px 16px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.filter-toggle[aria-expanded='true'],
+.filter-toggle:hover,
+.search-row button:hover {
+  background: var(--accent);
+  color: white;
+}
+
+#recipe-filters {
+  padding: 16px;
+  margin-bottom: 16px;
+  border: 1px solid var(--warm-line);
+  border-radius: 16px;
+  background: white;
+  font-weight: 600;
+}
+
+.search-row {
+  margin-top: 8px;
+}
+
+.search-row input {
+  min-width: 0;
+  width: 420px;
+  padding: 10px 12px;
+  border: 1px solid var(--warm-line);
+  border-radius: 10px;
+  font-size: 16px;
+  outline-color: var(--accent);
+}
+
 .pantry-ingredients {
   display: flex;
   flex-wrap: wrap;

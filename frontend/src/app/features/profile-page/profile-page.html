@@ -10,11 +10,20 @@
       (logout)="logout()"
     />
 
+    @if (isOwnUserProfile()) {
+      <div class="profile-actions">
+        <button type="button" class="btn btn-outline" (click)="suggestionDialog.open()">
+          Suggest an ingredient category
+        </button>
+      </div>
+      <app-category-suggestion-form #suggestionDialog />
+    }
+
     @if (actionError(); as error) {
       <p class="status status--error" role="alert">{{ error }}</p>
     }
 
-    <div class="profile-tabs" role="tablist" aria-label="Profile recipes">
+    <div class="profile-tabs" role="tablist" aria-label="Profile sections">
       <button
         type="button"
         role="tab"
@@ -32,67 +41,81 @@
         >
           Favorites
         </button>
+        @if (isOwnUserProfile()) {
+          <button
+            type="button"
+            role="tab"
+            [attr.aria-selected]="activeTab() === 'reports'"
+            (click)="selectTab('reports')"
+          >
+            My reports
+          </button>
+        }
       }
     </div>
 
-    <section
-      role="tabpanel"
-      [attr.aria-label]="activeTab() === 'favorites' ? 'Favorites' : 'Recipes'"
-    >
-      @if (activeTab() === 'favorites') {
-        <p class="section-description">Only you can see your favorite recipes.</p>
-      }
-
-      <ul class="meals">
-        @if (isOwnProfile() && activeTab() === 'recipes') {
-          <li class="new-recipe">
-            <!-- TODO: Open the recipe form once it exists. -->
-            <button type="button" class="new-recipe__button">
-              <span class="new-recipe__plus" aria-hidden="true"></span>
-              New recipe
-            </button>
-          </li>
+    @if (activeTab() === 'reports') {
+      <section role="tabpanel" aria-label="My reports">
+        <app-my-reports />
+      </section>
+    } @else {
+      <section
+        role="tabpanel"
+        [attr.aria-label]="activeTab() === 'favorites' ? 'Favorites' : 'Recipes'"
+      >
+        @if (activeTab() === 'favorites') {
+          <p class="section-description">Only you can see your favorite recipes.</p>
         }
 
-        @for (recipe of visibleRecipes(); track recipe.id) {
-          <li app-meal-card [meal]="recipe">
-            @if (isOwnProfile() && activeTab() === 'recipes') {
-              <div class="card-actions">
-                <!-- TODO: Open the recipe form once it exists. -->
-                <button
-                  type="button"
-                  class="card-action"
-                  [attr.aria-label]="'Edit ' + recipe.title"
-                >
-                  <span class="icon icon--edit" aria-hidden="true"></span>
-                </button>
-                <button
-                  type="button"
-                  class="card-action card-action--danger"
-                  [attr.aria-label]="'Delete ' + recipe.title"
-                  (click)="askToDelete(recipe)"
-                >
-                  <span class="icon icon--trash" aria-hidden="true"></span>
-                </button>
-              </div>
-            }
-          </li>
-        }
-      </ul>
+        <ul class="meals">
+          @if (isOwnProfile() && activeTab() === 'recipes') {
+            <li class="new-recipe">
+              <a class="new-recipe__button" routerLink="/recipes/new">
+                <span class="new-recipe__plus" aria-hidden="true"></span>
+                New recipe
+              </a>
+            </li>
+          }
 
-      @if (activeTab() === 'favorites' && favorites.loading()) {
-        <p class="section-description" role="status">Loading favorites...</p>
-      } @else if (activeTab() === 'favorites' && favorites.loadError()) {
-        <p class="section-description" role="alert">Could not load favorites.</p>
-        <button type="button" (click)="favorites.retry()">Try again</button>
-      } @else if (!visibleRecipes().length && !(isOwnProfile() && activeTab() === 'recipes')) {
-        <p class="section-description">
-          {{
-            activeTab() === 'favorites' ? 'You have no favorite recipes yet.' : 'No recipes yet.'
-          }}
-        </p>
-      }
-    </section>
+          @for (recipe of visibleRecipes(); track recipe.id) {
+            <li app-meal-card [meal]="recipe">
+              @if (isOwnProfile() && activeTab() === 'recipes') {
+                <div class="card-actions">
+                  <a
+                    class="card-action"
+                    [routerLink]="['/recipes', recipe.id, 'edit']"
+                    [attr.aria-label]="'Edit ' + recipe.title"
+                  >
+                    <span class="icon icon--edit" aria-hidden="true"></span>
+                  </a>
+                  <button
+                    type="button"
+                    class="card-action card-action--danger"
+                    [attr.aria-label]="'Delete ' + recipe.title"
+                    (click)="askToDelete(recipe)"
+                  >
+                    <span class="icon icon--trash" aria-hidden="true"></span>
+                  </button>
+                </div>
+              }
+            </li>
+          }
+        </ul>
+
+        @if (activeTab() === 'favorites' && favorites.loading()) {
+          <p class="section-description" role="status">Loading favorites...</p>
+        } @else if (activeTab() === 'favorites' && favorites.loadError()) {
+          <p class="section-description" role="alert">Could not load favorites.</p>
+          <button type="button" (click)="favorites.retry()">Try again</button>
+        } @else if (!visibleRecipes().length && !(isOwnProfile() && activeTab() === 'recipes')) {
+          <p class="section-description">
+            {{
+              activeTab() === 'favorites' ? 'You have no favorite recipes yet.' : 'No recipes yet.'
+            }}
+          </p>
+        }
+      </section>
+    }
 
     <app-profile-edit-dialog
       #editDialog

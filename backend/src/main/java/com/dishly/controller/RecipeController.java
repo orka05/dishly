@@ -9,11 +9,13 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.dishly.dto.PantryRecipes;
 import com.dishly.dto.RecipeCard;
 import com.dishly.dto.RecipeDetails;
+import com.dishly.dto.RecipeMarker;
 import com.dishly.service.RecipeService;
 
 @RestController
@@ -35,6 +37,11 @@ public class RecipeController {
     public ResponseEntity<List<RecipeCard>> getRecipeCardsSortedByRating() {
         return ResponseEntity.ok(recipeService.getAllCardsSortedByRating());
     }
+
+	@GetMapping(value = "/map", produces = MediaType.APPLICATION_JSON_VALUE)
+	public List<RecipeMarker> getMap(@RequestParam("source") RecipeMarker.Source source) {
+		return recipeService.getMarkers(source);
+	}
 
     @GetMapping(value = "/{id}", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<RecipeDetails> getRecipeDetails(@PathVariable("id") long id) {

@@ -141,15 +141,17 @@
     <p class="muted">
       Suggested for: {{ suggestion.ingredient }} · {{ suggestion.author ?? 'Deleted user' }}
     </p>
-    <div class="explanation">
-      <h3>User explanation</h3>
-      <p>{{ suggestion.explanation }}</p>
-    </div>
+    @if (suggestion.explanation; as explanation) {
+      <div class="explanation">
+        <h3>User explanation</h3>
+        <p>{{ explanation }}</p>
+      </div>
+    }
     @if (suggestion.status === 'PENDING') {
       <form (ngSubmit)="review('approve')">
         <div class="category-field">
           <label>
-            New category name *
+            Category name to approve *
             <input
               name="categoryName"
               [(ngModel)]="name"
@@ -159,8 +161,9 @@
             />
           </label>
           <p class="muted">
-            Accepting creates the category and links the ingredient “{{ suggestion.ingredient }}” to
-            it.
+            Keep the suggested name or enter another category name for “{{
+              suggestion.ingredient
+            }}”.
           </p>
         </div>
         @if (reviewError()) {
