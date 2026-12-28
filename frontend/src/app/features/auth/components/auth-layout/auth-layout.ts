@@ -9,6 +9,7 @@ import { Location } from '@angular/common';
 })
 export class AuthLayout {
   readonly title = input.required<string>();
+  readonly subtitle = input<string>();
 
   private readonly location = inject(Location);
 

@@ -7,7 +7,6 @@ import { finalize } from 'rxjs';
 
 import { ApiProblem } from '../../../../core/models/auth.models';
 import { AuthApi } from '../../../../core/services/auth-api';
-import { GoogleButton } from '../../../../shared/components/google-button/google-button';
 import { TextField } from '../../../../shared/components/text-field/text-field';
 import { availabilityValidator } from '../../../../shared/validators/async-validators';
 import { FormValidators } from '../../../../shared/validators/form-validators';
@@ -15,7 +14,7 @@ import { AuthLayout } from '../../components/auth-layout/auth-layout';
 
 @Component({
   selector: 'app-sign-up',
-  imports: [AuthLayout, GoogleButton, ReactiveFormsModule, RouterLink, TextField],
+  imports: [AuthLayout, ReactiveFormsModule, RouterLink, TextField],
   templateUrl: './sign-up.html',
   styleUrls: ['../../auth-form.css', './sign-up.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,

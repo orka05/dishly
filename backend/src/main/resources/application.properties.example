@@ -13,6 +13,7 @@ spring.jpa.open-in-view=false
 #app.geocoding-url=https://nominatim.openstreetmap.org/search
 app.frontend-url=http://localhost:4200
 app.activation-token-validity=24h
+app.password-reset-token-validity=1h
 
 # --- JWT ---
 # Base64-encoded key of at least 32 bytes. Generate one in PowerShell:
@@ -21,7 +22,7 @@ app.jwt.secret=CHANGE_ME_TO_A_LONG_RANDOM_BASE64_SECRET
 app.jwt.validity=30d
 
 # --- Mail (Gmail SMTP) ---
-# Without spring.mail.host the activation link is only written to the backend log.
+# Without spring.mail.host the activation and password reset links are only written to the backend log.
 # Gmail requires an App Password (Google account > Security > 2-Step Verification > App passwords).
 #spring.mail.host=smtp.gmail.com
 #spring.mail.port=587

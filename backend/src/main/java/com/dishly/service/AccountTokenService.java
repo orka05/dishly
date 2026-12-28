@@ -12,4 +12,7 @@ public interface AccountTokenService {
 
 	/** Looks up the token by its raw value and checks that it has the expected purpose. */
 	AccountToken find(String rawToken, TokenPurpose purpose);
+
+	/** Invalidates the user's unused tokens with the given purpose. */
+	void revokeAll(AppUser user, TokenPurpose purpose);
 }

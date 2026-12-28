@@ -47,6 +47,11 @@ public class AccountTokenServiceImpl implements AccountTokenService {
 				.orElseThrow(() -> new InvalidTokenException("The link is invalid."));
 	}
 
+	@Override
+	public void revokeAll(AppUser user, TokenPurpose purpose) {
+		tokenRepository.markUnusedAsUsed(user, purpose, Instant.now());
+	}
+
 	private static byte[] hash(String rawToken) {
 		try {
 			return MessageDigest.getInstance("SHA-256").digest(rawToken.getBytes(StandardCharsets.UTF_8));

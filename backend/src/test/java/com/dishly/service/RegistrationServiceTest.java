@@ -41,7 +41,8 @@ class RegistrationServiceTest {
 
 	@BeforeEach
 	void setUp() {
-		var properties = new AppProperties("http://localhost:4200", Duration.ofHours(24), "Dishly <no-reply@test>");
+		var properties = new AppProperties("http://localhost:4200", Duration.ofHours(24), "Dishly <no-reply@test>",
+				Duration.ofHours(1));
 		service = new RegistrationServiceImpl(userRepository, tokenService, passwordEncoder, eventPublisher, properties);
 	}
 
