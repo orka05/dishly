@@ -8,6 +8,9 @@
     </button>
 
     <h1 class="auth__title">{{ title() }}</h1>
+    @if (subtitle(); as subtitle) {
+      <p class="auth__subtitle">{{ subtitle }}</p>
+    }
 
     <ng-content />
   </section>

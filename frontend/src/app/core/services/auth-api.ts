@@ -41,6 +41,14 @@ export class AuthApi {
     return this.http.post<MessageResponse>(`${this.baseUrl}/activate`, { token });
   }
 
+  requestPasswordReset(email: string): Observable<MessageResponse> {
+    return this.http.post<MessageResponse>(`${this.baseUrl}/forgot-password`, { email });
+  }
+
+  resetPassword(token: string, password: string): Observable<MessageResponse> {
+    return this.http.post<MessageResponse>(`${this.baseUrl}/reset-password`, { token, password });
+  }
+
   private checkAvailability(field: 'username' | 'email', value: string): Observable<boolean> {
     return this.http
       .get<AvailabilityResponse>(`${this.baseUrl}/availability/${field}`, { params: { value } })

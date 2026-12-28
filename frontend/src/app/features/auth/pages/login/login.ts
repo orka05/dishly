@@ -6,7 +6,6 @@ import { finalize } from 'rxjs';
 
 import { ApiProblem } from '../../../../core/models/auth.models';
 import { AuthApi } from '../../../../core/services/auth-api';
-import { GoogleButton } from '../../../../shared/components/google-button/google-button';
 import { TextField } from '../../../../shared/components/text-field/text-field';
 import { AuthSession } from '../../../../core/services/auth-session';
 import { FormValidators } from '../../../../shared/validators/form-validators';
@@ -20,7 +19,7 @@ const NOTICES: Record<string, string> = {
 
 @Component({
   selector: 'app-login',
-  imports: [AuthLayout, GoogleButton, ReactiveFormsModule, RouterLink, TextField],
+  imports: [AuthLayout, ReactiveFormsModule, RouterLink, TextField],
   templateUrl: './login.html',
   styleUrls: ['../../auth-form.css', './login.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
