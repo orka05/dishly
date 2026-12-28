@@ -17,8 +17,7 @@ public record RegisterRequest(
 		String email,
 
 		@NotBlank
-		// BCrypt only uses the first 72 bytes of a password.
-		@Size(min = 8, max = 72)
-		@Pattern(regexp = "^(?=.*[a-zA-Z])(?=.*\\d).*$", message = "must contain at least one letter and one number")
+		@Size(min = ValidationPatterns.PASSWORD_MIN_LENGTH, max = ValidationPatterns.PASSWORD_MAX_LENGTH)
+		@Pattern(regexp = ValidationPatterns.PASSWORD, message = ValidationPatterns.PASSWORD_MESSAGE)
 		String password) {
 }

@@ -14,14 +14,17 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.dishly.dto.ActivateAccountRequest;
 import com.dishly.dto.AvailabilityResponse;
+import com.dishly.dto.ForgotPasswordRequest;
 import com.dishly.dto.LoginRequest;
 import com.dishly.dto.LoginResponse;
 import com.dishly.dto.MessageResponse;
 import com.dishly.dto.RegisterRequest;
 import com.dishly.dto.RegisterResponse;
+import com.dishly.dto.ResetPasswordRequest;
 import com.dishly.dto.UserResponse;
 import com.dishly.model.AppUser;
 import com.dishly.service.LoginService;
+import com.dishly.service.PasswordResetService;
 import com.dishly.service.RegistrationService;
 
 import jakarta.validation.Valid;
@@ -34,10 +37,13 @@ public class AuthController {
 
 	private final RegistrationService registrationService;
 	private final LoginService loginService;
+	private final PasswordResetService passwordResetService;
 
-	public AuthController(RegistrationService registrationService, LoginService loginService) {
+	public AuthController(RegistrationService registrationService, LoginService loginService,
+			PasswordResetService passwordResetService) {
 		this.registrationService = registrationService;
 		this.loginService = loginService;
+		this.passwordResetService = passwordResetService;
 	}
 
 	@PostMapping("/register")
@@ -66,6 +72,20 @@ public class AuthController {
 	@PostMapping("/login")
 	public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
 		return ResponseEntity.ok(loginService.login(request));
+	}
+
+	/** Always returns the same response, so it cannot be used to find out which emails are registered. */
+	@PostMapping("/forgot-password")
+	public ResponseEntity<MessageResponse> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+		passwordResetService.requestReset(request.email());
+		return ResponseEntity.accepted()
+				.body(new MessageResponse("If an account with this email exists, we sent a password reset link."));
+	}
+
+	@PostMapping("/reset-password")
+	public ResponseEntity<MessageResponse> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+		passwordResetService.resetPassword(request.token(), request.password());
+		return ResponseEntity.ok(new MessageResponse("Password changed. You can now log in."));
 	}
 
 	/** Returns the user the access token belongs to. Requires {@code Authorization: Bearer <token>}. */
