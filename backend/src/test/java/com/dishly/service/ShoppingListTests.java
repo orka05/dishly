@@ -201,6 +201,86 @@ class ShoppingListTests {
         assertEquals(List.of(list), lists.active(owner));
     }
 
+    @Test
+    void archivesAndResumesUnfinishedPermanentListWithItsReminder() {
+        var due = Instant.now().plus(1, ChronoUnit.DAYS).truncatedTo(ChronoUnit.MINUTES);
+        long id = lists.create(owner, new Input("Pantry", LocalDate.now().plusDays(1), due, true)).id();
+        long first = lists.addItem(owner, id, item("G")).items().getFirst().id();
+        lists.addItem(owner, id, item("KG"));
+        var original = lists.setPurchased(owner, id, first, true);
+
+        var archived = lists.archive(owner, id);
+        assertNotNull(archived.archivedAt());
+        assertEquals(original.items(), archived.items());
+        assertEquals(List.of(archived), lists.archived(owner));
+        assertTrue(lists.active(owner).isEmpty());
+        assertNull(reminder(id));
+        assertThrows(ResponseStatusException.class, () -> lists.removeItem(owner, id, first));
+
+        assertEquals(original, lists.reactivate(owner, id));
+        assertEquals(due, reminder(id));
+        assertTrue(lists.archived(owner).isEmpty());
+        assertEquals(List.of(original), lists.active(owner));
+    }
+
+    @Test
+    void copyingCompletedListCreatesIndependentUncheckedItemsAndKeepsOriginalArchived() {
+        long id = lists.create(owner, new Input("Trip", null, null, false)).id();
+        lists.addItem(owner, id, item("G"));
+        lists.addItem(owner, id, item("KG"));
+        var archived = lists.purchaseAll(owner, id);
+        var due = Instant.now().plus(1, ChronoUnit.DAYS).truncatedTo(ChronoUnit.MINUTES);
+        var copy = lists.copy(owner, id, new Input("Next trip", LocalDate.now().plusDays(1), due, true));
+        assertNotEquals(id, copy.id());
+        assertEquals("Next trip", copy.name());
+        assertTrue(copy.permanent());
+        assertEquals(due, reminder(copy.id()));
+        assertEquals(List.of(copy), lists.active(owner));
+        assertEquals(2, copy.items().size());
+        for (int index = 0; index < 2; index++) {
+            var source = archived.items().get(index);
+            var target = copy.items().get(index);
+            assertNotEquals(source.id(), target.id());
+            assertEquals(source.ingredientId(), target.ingredientId());
+            assertEquals(source.unitCode(), target.unitCode());
+            assertEquals(source.quantity(), target.quantity());
+            assertFalse(target.purchased());
+        }
+        lists.removeItem(owner, copy.id(), copy.items().getFirst().id());
+        assertEquals(List.of(archived), lists.archived(owner));
+    }
+
+    @Test
+    void reactivatingCompletedListResetsChecksAndDoesNotReissueExpiredReminder() {
+        long id = lists.create(owner, new Input("Trip", LocalDate.now().minusDays(1), Instant.EPOCH, false)).id();
+        lists.addItem(owner, id, item("G"));
+        lists.purchaseAll(owner, id);
+        var resumed = lists.reactivate(owner, id);
+        assertEquals(id, resumed.id());
+        assertNull(resumed.archivedAt());
+        assertFalse(resumed.items().getFirst().purchased());
+        assertNull(reminder(id));
+        assertNotNull(lists.purchaseAll(owner, id).archivedAt());
+    }
+
+    @Test
+    void enforcesOwnershipAndArchiveStateEvenForEmptyLists() {
+        long other = createUser();
+        var input = new Input("Empty", null, null, false);
+        long id = lists.create(owner, input).id();
+        assertThrows(ResponseStatusException.class, () -> lists.archive(other, id));
+        assertThrows(ResponseStatusException.class, () -> lists.copy(owner, id, input));
+        assertThrows(ResponseStatusException.class, () -> lists.reactivate(owner, id));
+        var archived = lists.archive(owner, id);
+        assertTrue(lists.archived(other).isEmpty());
+        assertThrows(ResponseStatusException.class, () -> lists.archive(owner, id));
+        assertThrows(ResponseStatusException.class, () -> lists.copy(other, id, input));
+        assertThrows(ResponseStatusException.class, () -> lists.reactivate(other, id));
+        assertEquals(List.of(archived), lists.archived(owner));
+        assertTrue(lists.copy(owner, id, input).items().isEmpty());
+        assertNull(lists.reactivate(owner, id).archivedAt());
+    }
+
     private long createRecipe() {
         long id = jdbc.sql("""
                 INSERT INTO recipes (author_id, title, meal_type_code, dish_type_code, diet_type_code,

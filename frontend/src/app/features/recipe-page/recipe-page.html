@@ -140,23 +140,23 @@
           }
         </ul>
         @if (session.user()?.role === 'USER' && ingredients().length) {
-          <button type="button" class="shop" (click)="shoppingOpen.set(true); addedTo.set(null)">
+          <button type="button" class="shop" (click)="shopping.set('open')">
             Add to shopping list
           </button>
-          @if (addedTo(); as list) {
-            <p class="added" role="status">
-              Added to
-              <a routerLink="/groceries" [queryParams]="{ list: list.id }">{{ list.name }}</a>
-            </p>
-          }
-          @if (shoppingOpen()) {
+          @let result = shopping();
+          @if (result === 'open') {
             <app-recipe-shopping-dialog
               [recipeId]="meal.id"
               [title]="meal.title"
               [servings]="servings()"
               [ingredients]="ingredients()"
-              (closed)="shoppingOpen.set(false); addedTo.set($event)"
+              (closed)="shopping.set($event)"
             />
+          } @else if (result) {
+            <p class="added" role="status">
+              Added to
+              <a routerLink="/groceries" [queryParams]="{ list: result.id }">{{ result.name }}</a>
+            </p>
           }
         }
       </section>

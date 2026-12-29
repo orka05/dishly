@@ -47,6 +47,40 @@ public class ShoppingListServiceImpl implements ShoppingListService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public List<ShoppingList> archived(long userId) {
+        return lists.archived(userId);
+    }
+
+    @Override
+    public ShoppingList archive(long userId, long id) {
+        lock(userId, id);
+        return archiveLocked(userId, id);
+    }
+
+    private ShoppingList archiveLocked(long userId, long id) {
+        lists.archive(id);
+        notifications.cancelShoppingReminder(userId, Long.toString(id));
+        return lists.find(userId, id).orElseThrow();
+    }
+
+    @Override
+    public ShoppingList reactivate(long userId, long id) {
+        lockArchived(userId, id);
+        lists.reactivate(id);
+        return finishChange(userId, id, true);
+    }
+
+    @Override
+    public ShoppingList copy(long userId, long id, Input input) {
+        validatePlan(input);
+        lockArchived(userId, id);
+        long copyId = lists.create(userId, input);
+        lists.copyItems(id, copyId);
+        return finishChange(userId, copyId, true);
+    }
+
+    @Override
     public ShoppingList create(long userId, Input input) {
         validatePlan(input);
         return finishChange(userId, lists.create(userId, input), true);
@@ -147,8 +181,14 @@ public class ShoppingListServiceImpl implements ShoppingListService {
 
     // Serialize changes to the same list so the last two checkmarks cannot miss completion.
     private void lock(long userId, long id) {
-        if (!lists.lockActive(userId, id)) {
+        if (!lists.lock(userId, id, false)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Active shopping list not found.");
+        }
+    }
+
+    private void lockArchived(long userId, long id) {
+        if (!lists.lock(userId, id, true)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Archived shopping list not found.");
         }
     }
 
@@ -156,9 +196,7 @@ public class ShoppingListServiceImpl implements ShoppingListService {
         ShoppingList list = lists.find(userId, id).orElseThrow();
         String key = Long.toString(id);
         if (!list.permanent() && !list.items().isEmpty() && list.items().stream().allMatch(Item::purchased)) {
-            lists.archive(id);
-            notifications.cancelShoppingReminder(userId, key);
-            return lists.find(userId, id).orElseThrow();
+            return archiveLocked(userId, id);
         }
         if (planChanged) {
             if (list.reminderAt() != null && list.reminderAt().isAfter(Instant.now())) {

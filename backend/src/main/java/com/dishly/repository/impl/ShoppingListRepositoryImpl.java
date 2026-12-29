@@ -43,6 +43,12 @@ public class ShoppingListRepositoryImpl implements ShoppingListRepository {
     }
 
     @Override
+    public List<ShoppingList> archived(long userId) {
+        return jdbc.query(SELECT + " AND l.archived_at IS NOT NULL ORDER BY l.archived_at DESC, l.id DESC, i.id",
+                this::readLists, userId);
+    }
+
+    @Override
     public Optional<ShoppingList> find(long userId, long id) {
         return jdbc.query(SELECT + " AND l.id = ? ORDER BY i.id", this::readLists, userId, id)
                 .stream().findFirst();
@@ -72,11 +78,11 @@ public class ShoppingListRepositoryImpl implements ShoppingListRepository {
     }
 
     @Override
-    public boolean lockActive(long userId, long id) {
+    public boolean lock(long userId, long id, boolean archived) {
         return !jdbc.queryForList("""
                 SELECT id FROM shopping_lists
-                WHERE user_id = ? AND id = ? AND archived_at IS NULL FOR UPDATE
-                """, Long.class, userId, id).isEmpty();
+                WHERE user_id = ? AND id = ? AND (archived_at IS NOT NULL) = ? FOR UPDATE
+                """, Long.class, userId, id, archived).isEmpty();
     }
 
     @Override
@@ -134,5 +140,26 @@ public class ShoppingListRepositoryImpl implements ShoppingListRepository {
     @Override
     public void archive(long id) {
         jdbc.update("UPDATE shopping_lists SET archived_at = now() WHERE id = ?", id);
+    }
+
+    @Override
+    public void reactivate(long id) {
+        jdbc.update("UPDATE shopping_lists SET archived_at = NULL WHERE id = ?", id);
+        // Keep partial progress, but start a completed shopping trip with unchecked items.
+        jdbc.update("""
+                UPDATE shopping_list_items SET purchased = false
+                WHERE list_id = ? AND NOT EXISTS (
+                    SELECT 1 FROM shopping_list_items WHERE list_id = ? AND NOT purchased
+                )
+                """, id, id);
+    }
+
+    @Override
+    public void copyItems(long sourceId, long targetId) {
+        jdbc.update("""
+                INSERT INTO shopping_list_items (list_id, ingredient_id, quantity, unit_code)
+                SELECT ?, ingredient_id, quantity, unit_code FROM shopping_list_items
+                WHERE list_id = ? ORDER BY id
+                """, targetId, sourceId);
     }
 }

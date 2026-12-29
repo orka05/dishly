@@ -3,7 +3,7 @@ import { PhotoMenu } from '../reports/photo-menu';
 import { Reports } from '../reports/reports';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { DecimalPipe, Location } from '@angular/common';
-import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
+import { Component, computed, inject, input, linkedSignal } from '@angular/core';
 import { ShoppingList } from '../../core/models/shopping-list.models';
 import { RecipeShoppingDialog } from './recipe-shopping-dialog';
 import { Router, RouterLink } from '@angular/router';
@@ -46,12 +46,12 @@ export class RecipePage {
             1000,
     }));
   });
-  protected readonly shoppingOpen = signal(false);
-  protected readonly addedTo = linkedSignal<ShoppingList | null>(() => {
+  protected readonly session = inject(AuthSession);
+  protected readonly shopping = linkedSignal<'open' | ShoppingList | null>(() => {
     this.recipe();
+    this.session.user();
     return null;
   });
-  protected readonly session = inject(AuthSession);
   protected readonly reports = inject(Reports);
   protected readonly image = recipeImageUrl;
   protected readonly photos = rxResource({

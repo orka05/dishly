@@ -18,6 +18,22 @@ export class ShoppingListApi {
     return this.http.get<ShoppingList[]>(this.url);
   }
 
+  archived(): Observable<ShoppingList[]> {
+    return this.http.get<ShoppingList[]>(this.url + '/archive');
+  }
+
+  archive(id: number) {
+    return this.http.patch<ShoppingList>(`${this.url}/${id}/archive`, {});
+  }
+
+  reactivate(id: number) {
+    return this.http.patch<ShoppingList>(`${this.url}/${id}/reactivate`, {});
+  }
+
+  copy(id: number, input: ShoppingListInput) {
+    return this.http.post<ShoppingList>(`${this.url}/${id}/copy`, input);
+  }
+
   options(): Observable<ShoppingOptions> {
     return forkJoin({
       ingredients: this.http.get<ShoppingOptions['ingredients']>(

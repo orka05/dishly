@@ -9,6 +9,10 @@ import com.dishly.dto.ShoppingList.ItemInput;
 
 public interface ShoppingListService {
     List<ShoppingList> active(long userId);
+    List<ShoppingList> archived(long userId);
+    ShoppingList archive(long userId, long id);
+    ShoppingList reactivate(long userId, long id);
+    ShoppingList copy(long userId, long id, Input input);
     ShoppingList create(long userId, Input input);
     ShoppingList addFromRecipe(long userId, long recipeId, RecipeShoppingRequest request);
     ShoppingList update(long userId, long id, Input input);

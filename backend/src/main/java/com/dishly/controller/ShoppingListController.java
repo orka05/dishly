@@ -39,6 +39,28 @@ public class ShoppingListController {
         return lists.active(userId(jwt));
     }
 
+    @GetMapping("/archive")
+    public List<ShoppingList> archived(@AuthenticationPrincipal Jwt jwt) {
+        return lists.archived(userId(jwt));
+    }
+
+    @PatchMapping("/{id}/archive")
+    public ShoppingList archive(@AuthenticationPrincipal Jwt jwt, @PathVariable long id) {
+        return lists.archive(userId(jwt), id);
+    }
+
+    @PatchMapping("/{id}/reactivate")
+    public ShoppingList reactivate(@AuthenticationPrincipal Jwt jwt, @PathVariable long id) {
+        return lists.reactivate(userId(jwt), id);
+    }
+
+    @PostMapping("/{id}/copy")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ShoppingList copy(@AuthenticationPrincipal Jwt jwt, @PathVariable long id,
+            @Valid @RequestBody Input input) {
+        return lists.copy(userId(jwt), id, input);
+    }
+
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public ShoppingList create(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody Input input) {

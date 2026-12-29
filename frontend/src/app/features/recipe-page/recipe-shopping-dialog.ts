@@ -2,6 +2,7 @@ import { DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
+  DestroyRef,
   ElementRef,
   afterNextRender,
   computed,
@@ -12,7 +13,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
+import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 
@@ -34,6 +35,7 @@ export class RecipeShoppingDialog {
   readonly closed = output<ShoppingList | null>();
 
   private readonly api = inject(ShoppingListApi);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   protected readonly options = rxResource({ stream: () => this.api.recipeOptions() });
   protected readonly busy = signal(false);
@@ -85,19 +87,22 @@ export class RecipeShoppingDialog {
     this.error.set('');
     try {
       const list = await firstValueFrom(
-        this.api.addFromRecipe(this.recipeId(), {
-          listId: this.listId() || null,
-          newListName: this.listId() ? null : this.newName().trim(),
-          servings: this.servings(),
-          ingredients: this.selection().map(({ ingredient, amount, unit }) => ({
-            position: ingredient.position,
-            ingredientId: ingredient.id,
-            quantity: ingredient.quantity === null ? amount : null,
-            unitCode: ingredient.quantity === null ? unit : null,
-          })),
-        }),
+        this.api
+          .addFromRecipe(this.recipeId(), {
+            listId: this.listId() || null,
+            newListName: this.listId() ? null : this.newName().trim(),
+            servings: this.servings(),
+            ingredients: this.selection().map(({ ingredient, amount, unit }) => ({
+              position: ingredient.position,
+              ingredientId: ingredient.id,
+              quantity: ingredient.quantity === null ? amount : null,
+              unitCode: ingredient.quantity === null ? unit : null,
+            })),
+          })
+          .pipe(takeUntilDestroyed(this.destroyRef)),
+        { defaultValue: null },
       );
-      this.closed.emit(list);
+      if (list) this.closed.emit(list);
     } catch (error) {
       if (error instanceof HttpErrorResponse && error.status === 404) {
         this.error.set(

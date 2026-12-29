@@ -31,6 +31,29 @@ aside h2 {
   font-size: 17px;
   margin: 4px 0 14px;
 }
+.views {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 20px;
+  border-radius: 14px;
+  background: #f4eade;
+}
+.views button {
+  padding: 9px 21px;
+  color: #635950;
+  border-color: transparent;
+  background: transparent;
+}
+.views [aria-pressed='true'] {
+  background: white;
+  color: #a44000;
+  box-shadow: 0 1px 4px #64340920;
+}
+li label:has(input:disabled),
+li input:disabled {
+  cursor: default;
+}
 .layout {
   display: grid;
   grid-template-columns: minmax(220px, 28%) minmax(0, 1fr);
