@@ -452,10 +452,12 @@ CREATE TEMP TABLE world_menu (
     base text NOT NULL,
     title text UNIQUE NOT NULL,
     seasoning text NOT NULL,
-    extra text NOT NULL
+    extra text NOT NULL,
+    region text,
+    author_place_id integer
 ) ON COMMIT DROP;
 
-INSERT INTO world_menu VALUES
+INSERT INTO world_menu (id, city, country, latitude, longitude, base, title, seasoning, extra) VALUES
     (1, 'Anchorage', 'United States', 61.218, -149.900, 'salmon', 'Dill & Radish Salmon Bowl', 'Dill', 'Radish'),
     (2, 'Vancouver', 'Canada', 49.283, -123.121, 'salmon', 'Ginger Salmon with Nori', 'Ginger', 'Nori'),
     (3, 'Calgary', 'Canada', 51.045, -114.072, 'soup', 'Smoky Pumpkin & Corn Soup', 'Smoked paprika', 'Sweet corn'),
@@ -557,6 +559,67 @@ INSERT INTO world_menu VALUES
     (99, 'Suva', 'Fiji', -18.142, 178.442, 'tacos', 'Mint Pineapple Shrimp Tacos', 'Mint', 'Pineapple'),
     (100, 'Papeete', 'French Polynesia', -17.552, -149.559, 'salmon', 'Mint Mango Salmon Bowl', 'Mint', 'Mango');
 
+-- Keep the original demo authors at their existing locations.
+UPDATE world_menu SET author_place_id = 1 + (id + 22) % 100;
+
+-- Three recipes per city, two cities per region. Each regional cook publishes
+-- recipes from a different city so both map sources exercise the hierarchy.
+WITH cities (city_id, city, region, country, latitude, longitude, author_city) AS (VALUES
+    (1, 'Novi Sad', 'Vojvodina', 'Serbia', 45.267136, 19.833549, 7),
+    (2, 'Subotica', 'Vojvodina', 'Serbia', 46.100376, 19.667587, 8),
+    (3, 'Kragujevac', 'Šumadija and Western Serbia', 'Serbia', 44.012794, 20.926773, 9),
+    (4, 'Užice', 'Šumadija and Western Serbia', 'Serbia', 43.855, 19.843, 10),
+    (5, 'Niš', 'Southern and Eastern Serbia', 'Serbia', 43.320902, 21.895759, 11),
+    (6, 'Pirot', 'Southern and Eastern Serbia', 'Serbia', 43.153, 22.587, 12),
+    (7, 'Palermo', 'Sicily', 'Italy', 38.116, 13.362, 1),
+    (8, 'Catania', 'Sicily', 'Italy', 37.508, 15.083, 2),
+    (9, 'Florence', 'Tuscany', 'Italy', 43.770, 11.255, 3),
+    (10, 'Pisa', 'Tuscany', 'Italy', 43.716, 10.402, 4),
+    (11, 'Milan', 'Lombardy', 'Italy', 45.464, 9.190, 5),
+    (12, 'Bergamo', 'Lombardy', 'Italy', 45.698, 9.677, 6)
+), dishes (id, city_id, base, title, seasoning, extra) AS (VALUES
+    (101, 1, 'chicken', 'Danube Paprika Chicken Orzo', 'Paprika', 'Bell pepper'),
+    (102, 1, 'soup', 'Pumpkin Soup with Dill & Peas', 'Dill', 'Peas'),
+    (103, 1, 'granola', 'Novi Sad Apricot Crunch', 'Cinnamon', 'Apricot'),
+    (104, 2, 'lasagna', 'Spinach & Paprika Mushroom Bake', 'Paprika', 'Mushrooms'),
+    (105, 2, 'bowl', 'Parsley & Sweet Corn Quinoa', 'Parsley', 'Sweet corn'),
+    (106, 2, 'salmon', 'Dill Salmon with Beetroot', 'Dill', 'Beetroot'),
+    (107, 3, 'soup', 'Caraway Pumpkin & Carrot Soup', 'Caraway', 'Carrot'),
+    (108, 3, 'chicken', 'Rosemary Chicken Orzo with Leek', 'Rosemary', 'Leek'),
+    (109, 3, 'granola', 'Apple & Vanilla Yogurt Crunch', 'Vanilla', 'Apple'),
+    (110, 4, 'pasta', 'Mountain Mushroom Pasta with Thyme', 'Thyme', 'Mushrooms'),
+    (111, 4, 'chicken', 'Smoky Chicken & Sweet Corn Orzo', 'Smoked paprika', 'Sweet corn'),
+    (112, 4, 'soup', 'Rosemary Pumpkin Soup with Leek', 'Rosemary', 'Leek'),
+    (113, 5, 'bowl', 'Smoky Pepper Quinoa Salad', 'Smoked paprika', 'Bell pepper'),
+    (114, 5, 'lasagna', 'Chili & Zucchini Spinach Lasagna', 'Chili flakes', 'Zucchini'),
+    (115, 5, 'soup', 'Paprika Pumpkin Soup with Chickpeas', 'Paprika', 'Chickpeas'),
+    (116, 6, 'pasta', 'Parsley & Sweet Pepper Pasta', 'Parsley', 'Bell pepper'),
+    (117, 6, 'granola', 'Cinnamon Pear Yogurt with Berries', 'Cinnamon', 'Pear'),
+    (118, 6, 'chicken', 'Chicken Orzo with Dill & Carrots', 'Dill', 'Carrot'),
+    (119, 7, 'pasta', 'Palermo Tomato & Olive Pasta', 'Oregano', 'Olives'),
+    (120, 7, 'salmon', 'Lemon Salmon with Mint & Zucchini', 'Mint', 'Zucchini'),
+    (121, 7, 'bowl', 'Sicilian Basil & Eggplant Quinoa', 'Basil', 'Eggplant'),
+    (122, 8, 'lasagna', 'Catania Eggplant & Oregano Bake', 'Oregano', 'Eggplant'),
+    (123, 8, 'chicken', 'Basil Chicken Orzo with Olives', 'Basil', 'Olives'),
+    (124, 8, 'granola', 'Mint & Apricot Breakfast Crunch', 'Mint', 'Apricot'),
+    (125, 9, 'lasagna', 'Florentine Ricotta & Leek Lasagna', 'Nutmeg', 'Leek'),
+    (126, 9, 'soup', 'Tuscan Pumpkin Soup with Lentils', 'Rosemary', 'Lentils'),
+    (127, 9, 'pasta', 'Basil & Mushroom Tomato Pasta', 'Basil', 'Mushrooms'),
+    (128, 10, 'bowl', 'Tuscan Herb & Olive Quinoa', 'Rosemary', 'Olives'),
+    (129, 10, 'salmon', 'Parsley Salmon with Sweet Peppers', 'Parsley', 'Bell pepper'),
+    (130, 10, 'chicken', 'Thyme Chicken Orzo with Zucchini', 'Thyme', 'Zucchini'),
+    (131, 11, 'pasta', 'Milan Creamy Pasta with Peas', 'Nutmeg', 'Peas'),
+    (132, 11, 'lasagna', 'Rosemary Pumpkin & Ricotta Bake', 'Rosemary', 'Pumpkin'),
+    (133, 11, 'granola', 'Vanilla Pear & Berry Breakfast', 'Vanilla', 'Pear'),
+    (134, 12, 'soup', 'Bergamo Mushroom & Pumpkin Soup', 'Thyme', 'Mushrooms'),
+    (135, 12, 'chicken', 'Herbed Orzo with Chicken & Peas', 'Parsley', 'Peas'),
+    (136, 12, 'salmon', 'Thyme Salmon & Leek Quinoa', 'Thyme', 'Leek')
+)
+INSERT INTO world_menu
+SELECT d.id, c.city, c.country, c.latitude, c.longitude, d.base, d.title, d.seasoning, d.extra,
+       c.region, (SELECT min(id) FROM dishes WHERE city_id = c.author_city)
+FROM dishes d JOIN cities c USING (city_id);
+
 -- Each base uses the matching local cover, with quantities for two servings.
 CREATE TEMP TABLE world_bases (
     base text PRIMARY KEY,
@@ -635,24 +698,26 @@ FROM (
 ) item
 WHERE NOT EXISTS (SELECT 1 FROM ingredients i WHERE lower(i.name) = lower(item.name));
 
-INSERT INTO locations (country, city, latitude, longitude)
-SELECT m.country, m.city, m.latitude, m.longitude FROM world_menu m
+INSERT INTO locations (country, region, city, latitude, longitude)
+SELECT DISTINCT m.country, m.region, m.city, m.latitude, m.longitude FROM world_menu m
 WHERE NOT EXISTS (
     SELECT 1 FROM locations l WHERE l.country = m.country AND l.city = m.city AND l.latitude IS NOT NULL
+      AND (m.region IS NULL OR l.region = m.region)
 );
 
 CREATE TEMP TABLE world_places ON COMMIT DROP AS
-SELECT m.*, 'dishly_map_' || m.id AS username,
+SELECT m.*, 'dishly_map_' || CASE WHEN m.id <= 100 THEN m.id ELSE m.author_place_id END AS username,
        (SELECT min(l.id) FROM locations l
-        WHERE l.country = m.country AND l.city = m.city AND l.latitude IS NOT NULL) AS origin
+        WHERE l.country = m.country AND l.city = m.city AND l.latitude IS NOT NULL
+          AND (m.region IS NULL OR l.region = m.region)) AS origin
 FROM world_menu m;
 
 -- The trigger captures each demo author's region at publication. Offset the cities
 -- so switching the source moves each recipe to a different marker.
 INSERT INTO app_users (username, email, password_hash, activated_at, location_id)
-SELECT m.username, m.username || '@dishly.demo.test', '!demo-account!', now(),
+SELECT DISTINCT m.username, m.username || '@dishly.demo.test', '!demo-account!', now(),
        author_place.origin
-FROM world_places m JOIN world_places author_place ON author_place.id = 1 + (m.id + 22) % 100
+FROM world_places m JOIN world_places author_place ON author_place.id = m.author_place_id
 ON CONFLICT DO NOTHING;
 
 CREATE TEMP TABLE world_saved ON COMMIT DROP AS
@@ -670,9 +735,16 @@ WITH inserted AS (
     ORDER BY m.id
     RETURNING id, title
 )
-SELECT i.id AS recipe_id, m.extra, m.seasoning, b.*, e.preparation, e.quantity
+SELECT i.id AS recipe_id, m.id AS menu_id, m.extra, m.seasoning, b.*, e.preparation, e.quantity
 FROM inserted i JOIN world_places m USING (title) JOIN world_bases b USING (base)
 JOIN world_extras e ON e.name = m.extra;
+
+INSERT INTO recipe_ratings (recipe_id, user_id, stars)
+SELECT s.recipe_id, u.id, 3 + (s.menu_id + reviewer) % 3
+FROM world_saved s CROSS JOIN generate_series(1, 2) reviewer
+JOIN app_users u ON u.username = 'dishly_demo_reviewer_' || reviewer
+                AND u.email = 'reviewer' || reviewer || '@dishly.demo.test'
+WHERE s.menu_id > 100;
 
 INSERT INTO recipe_ingredients (recipe_id, position, ingredient_id, quantity, unit_code)
 SELECT s.recipe_id, item.position, i.id, item.amount, i.default_unit_code
@@ -704,7 +776,7 @@ BEGIN
     IF (SELECT count(*) FROM world_places m
         JOIN app_users u ON u.username = m.username AND u.email = m.username || '@dishly.demo.test'
         JOIN recipes r ON r.author_id = u.id AND r.title = m.title
-        WHERE r.origin_location_id = m.origin AND r.author_location_id IS NOT NULL) <> 100
+        WHERE r.origin_location_id = m.origin AND r.author_location_id IS NOT NULL) <> (SELECT count(*) FROM world_menu)
         OR EXISTS (SELECT 1 FROM world_saved s WHERE cardinality(s.ingredients) + 2 <>
                    (SELECT count(*) FROM recipe_ingredients ri WHERE ri.recipe_id = s.recipe_id))
     THEN RAISE EXCEPTION 'Incomplete map fixtures';

@@ -16,6 +16,7 @@ import { RecipeApi } from '../../core/recipe-api';
 import { SiteNavigation } from '../../layout/site-navigation/site-navigation';
 import { recipeImageUrl } from '../../shared/recipe-image-url';
 import { AreaSearch, areaLabel } from './area-search';
+import { MapGroup, mapGroups, recipeBounds } from './map-groups';
 
 @Component({
   selector: 'app-recipe-map',
@@ -66,10 +67,8 @@ export class RecipeMap implements OnDestroy {
     });
     afterRenderEffect(() => {
       this.map ??= this.createMap();
-      this.selected.set([]);
-      this.selectedMarker = undefined;
-      this.markers.clearLayers();
       const area = this.area();
+      const recipes = this.recipes.hasValue() ? this.recipes.value() : [];
       if (area) {
         this.map.fitBounds(
           [
@@ -78,57 +77,75 @@ export class RecipeMap implements OnDestroy {
           ],
           {
             padding: [42, 42],
-            maxZoom: area.region ? 9 : 6,
+            maxZoom: area.region ? 11 : 7,
             animate: false,
           },
         );
-      }
-      if (!this.recipes.hasValue()) return;
-
-      const places = new Map<string, RecipeMarker[]>();
-      for (const recipe of this.recipes.value()) {
-        const key = `${recipe.latitude},${recipe.longitude}`;
-        const group = places.get(key);
-        if (group) group.push(recipe);
-        else places.set(key, [recipe]);
-      }
-      for (const group of places.values()) {
-        this.addMarker(group);
-      }
-      if (area) return;
-      if (places.size) {
+      } else if (recipes.length) {
         this.showAll();
-      } else {
+      } else if (!this.recipes.isLoading()) {
         this.map.setView([25, 10], 2);
       }
+      this.refreshMarkers();
     });
   }
 
   private createMap() {
-    const map = L.map(this.container().nativeElement, { worldCopyJump: true });
+    const map = L.map(this.container().nativeElement, { worldCopyJump: true, zoomSnap: 0.5 });
     map.on('click', () => this.closePanel());
+    map.on('zoomend', () => this.refreshMarkers());
     this.tiles.on('tileerror', () => this.tileError.set(true)).addTo(map);
     this.markers.addTo(map);
     return map.setView([25, 10], 2);
   }
 
-  private addMarker(group: RecipeMarker[]) {
-    const { latitude, longitude, location } = group[0];
-    const heading = location || 'Recipe location';
+  private refreshMarkers() {
+    this.selected.set([]);
+    this.selectedMarker = undefined;
+    this.markers.clearLayers();
+    if (!this.map || !this.recipes.hasValue()) return;
+    const groups = mapGroups(this.map, this.recipes.value());
+    for (const group of groups) this.addMarker(group, groups.length <= 6);
+  }
 
+  private addMarker({ center, recipes, label, nextZoom, areaCount }: MapGroup, showNames: boolean) {
+    const cluster = nextZoom !== null;
+    const count = recipes.length;
+    const heading = areaCount > 1 ? `${label} + ${areaCount - 1} more` : label;
+    const title = `${heading} · ${count} ${count === 1 ? 'recipe' : 'recipes'}`;
     const icon = L.divIcon({
-      className: 'recipe-map-pin',
-      html: String(group.length),
-      iconSize: [36, 36],
-      iconAnchor: [18, 36],
+      className: cluster ? 'recipe-map-cluster' : 'recipe-map-pin',
+      html: String(count),
+      iconSize: cluster ? [42, 42] : [36, 36],
+      iconAnchor: cluster ? [21, 21] : [18, 36],
     });
-    const marker = L.marker([latitude, longitude], { icon, title: `${heading} (${group.length})` });
+    const marker = L.marker(center, { icon, title });
+    if (cluster) {
+      const tooltip = document.createElement('span');
+      const permanent = showNames && areaCount === 1 && label.length <= 18;
+      tooltip.textContent = permanent ? label : title;
+      marker.bindTooltip(tooltip, {
+        direction: 'top',
+        offset: [0, -22],
+        permanent,
+        className: 'recipe-map-label',
+      });
+    }
     marker
+      // Two quick taps on consecutive groups must not also zoom the underlying map.
+      .on('dblclick', (event) => L.DomEvent.stopPropagation(event))
       .on('click', () => {
+        if (nextZoom !== null) {
+          this.map?.setView(center, nextZoom, { animate: false });
+          return;
+        }
         this.selectedMarker = marker;
-        this.selected.set(group);
+        this.selected.set(recipes);
       })
       .addTo(this.markers);
+    marker
+      .getElement()
+      ?.setAttribute('aria-label', title + (cluster ? '. Zoom in' : '. Show recipes'));
   }
 
   protected closePanel() {
@@ -138,8 +155,9 @@ export class RecipeMap implements OnDestroy {
   }
 
   protected showAll() {
+    if (!this.recipes.hasValue() || !this.recipes.value().length) return;
     this.closePanel();
-    this.map?.fitBounds(this.markers.getBounds(), {
+    this.map?.fitBounds(recipeBounds(this.recipes.value()), {
       padding: [42, 42],
       maxZoom: 9,
       animate: false,

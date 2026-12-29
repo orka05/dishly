@@ -13,6 +13,8 @@ export interface RecipeMarker {
   readonly id: number;
   readonly title: string;
   readonly location: string;
+  readonly country: string | null;
+  readonly region: string | null;
   readonly latitude: number;
   readonly longitude: number;
   readonly coverImagePath: string | null;

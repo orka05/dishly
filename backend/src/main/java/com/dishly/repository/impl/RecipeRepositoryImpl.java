@@ -51,7 +51,7 @@ public class RecipeRepositoryImpl implements RecipeRepository {
 		};
 		return jdbcTemplate.query("""
 				SELECT r.id, r.title, concat_ws(', ', coalesce(l.city, l.region), l.country) AS location,
-				       l.latitude, l.longitude, c.cover_image_path, c.author_username, c.dish_type,
+				       l.country, l.region, l.latitude, l.longitude, c.cover_image_path, c.author_username, c.dish_type,
 				       nullif(concat_ws(', ', o.city, nullif(o.region, o.city), o.country), '') AS origin,
 				       c.average_rating
 				FROM recipes r
@@ -64,6 +64,7 @@ public class RecipeRepositoryImpl implements RecipeRepository {
 				ORDER BY r.title, r.id
 				""".formatted(locationKey), (row, index) -> new RecipeMarker(row.getLong("id"),
 						row.getString("title"), row.getString("location"),
+						row.getString("country"), row.getString("region"),
 						row.getDouble("latitude"), row.getDouble("longitude"), row.getString("cover_image_path"),
 						row.getString("author_username"), row.getString("dish_type"), row.getString("origin"),
 						row.getBigDecimal("average_rating")), country, country, region, region);

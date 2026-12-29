@@ -58,7 +58,7 @@ class RecipeMapTests {
 	@Test
 	void usesPublicationLocationAndReturnsOnlyPublicSummaryForSelectedArea() throws Exception {
 		long home = place("Mapland", "North", 46);
-		long origin = place("Testland", "North", 42);
+		long origin = place("Testland", "East", 42);
 		long current = place("Elsewhere", "South", 10);
 		String username = "cook-" + UUID.randomUUID();
 		long author = user(username, home);
@@ -73,7 +73,9 @@ class RecipeMapTests {
 				.andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))
 				.andExpect(jsonPath("$[0].id").value(recipe)).andExpect(jsonPath("$[0].latitude").value(46))
 				.andExpect(jsonPath("$[0].authorUsername").value(username))
-				.andExpect(jsonPath("$[0].origin").value("North, Testland"))
+				.andExpect(jsonPath("$[0].country").value("Mapland"))
+				.andExpect(jsonPath("$[0].region").value("North"))
+				.andExpect(jsonPath("$[0].origin").value("East, Testland"))
 				.andExpect(jsonPath("$[0].coverImagePath").value("/cover.jpg"))
 				.andExpect(jsonPath("$[0].dishType").isNotEmpty())
 				.andExpect(jsonPath("$[0].averageRating").doesNotExist())
@@ -91,6 +93,8 @@ class RecipeMapTests {
 				""").params(recipe, author, recipe, user("reviewer-" + UUID.randomUUID(), home)).update();
 		mvc.perform(get(MAP).param("source", "ORIGIN").param("country", "Testland"))
 				.andExpect(status().isOk()).andExpect(jsonPath("$[0].latitude").value(42))
+				.andExpect(jsonPath("$[0].country").value("Testland"))
+				.andExpect(jsonPath("$[0].region").value("East"))
 				.andExpect(jsonPath("$[0].averageRating").value(4.5));
 	}
 
