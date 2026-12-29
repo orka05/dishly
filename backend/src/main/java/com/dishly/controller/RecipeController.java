@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.dishly.dto.MapArea;
 import com.dishly.dto.PantryRecipes;
 import com.dishly.dto.RecipeCard;
 import com.dishly.dto.RecipeDetails;
@@ -39,8 +40,15 @@ public class RecipeController {
     }
 
 	@GetMapping(value = "/map", produces = MediaType.APPLICATION_JSON_VALUE)
-	public List<RecipeMarker> getMap(@RequestParam("source") RecipeMarker.Source source) {
-		return recipeService.getMarkers(source);
+	public List<RecipeMarker> getMap(@RequestParam("source") RecipeMarker.Source source,
+			@RequestParam(value = "country", required = false) String country,
+			@RequestParam(value = "region", required = false) String region) {
+		return recipeService.getMarkers(source, country, region);
+	}
+
+	@GetMapping(value = "/map/areas", produces = MediaType.APPLICATION_JSON_VALUE)
+	public List<MapArea> getMapAreas() {
+		return recipeService.getMapAreas();
 	}
 
     @GetMapping(value = "/{id}", produces = MediaType.APPLICATION_JSON_VALUE)

@@ -2,6 +2,7 @@
 <main>
   <header>
     <h1>Recipe <span>map</span></h1>
+    <app-area-search [(area)]="area" />
     <div class="sources" role="group" aria-label="Map recipes by">
       <button
         type="button"
@@ -29,6 +30,9 @@
       @if (count) {
         {{ count }} {{ count === 1 ? 'recipe' : 'recipes' }} on the map
         <button type="button" (click)="showAll()">Fit to map</button>
+      } @else if (area(); as place) {
+        No recipes found in {{ areaLabel(place) }}. Try the other location source or clear the
+        search.
       } @else {
         No recipes with a mapped {{ source() === 'AUTHOR' ? 'author region' : 'origin' }} yet.
       }
@@ -40,5 +44,32 @@
       <button type="button" (click)="retryTiles()">Retry map</button>
     </div>
   }
-  <div #map class="map" role="region" aria-label="Interactive recipe map"></div>
+  <div class="map-frame">
+    <div #map class="map" role="region" aria-label="Interactive recipe map"></div>
+    @if (selected().length) {
+      <aside #panel tabindex="-1" aria-labelledby="place-title" (keydown.escape)="closePanel()">
+        <div class="panel-heading">
+          <h2 id="place-title">{{ selected()[0].location || 'Recipe location' }}</h2>
+          <button type="button" aria-label="Close recipes" (click)="closePanel()">×</button>
+        </div>
+        @for (recipe of selected(); track recipe.id) {
+          <a [routerLink]="['/recipes', recipe.id]" class="recipe">
+            <span class="photo">
+              @if (recipe.coverImagePath; as path) {
+                <img #cover [src]="image(path)" (error)="cover.hidden = true" alt="" />
+              }
+            </span>
+            <span class="details">
+              <strong>{{ recipe.title }}</strong>
+              <span>By {{ recipe.authorUsername }} · {{ recipe.dishType }}</span>
+              <span>Origin: {{ recipe.origin || 'Not specified' }}</span>
+              @if (recipe.averageRating !== null) {
+                <span class="rating">★ {{ recipe.averageRating | number: '1.1-2' }} / 5</span>
+              }
+            </span>
+          </a>
+        }
+      </aside>
+    }
+  </div>
 </main>

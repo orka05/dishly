@@ -1,11 +1,27 @@
 export type MapSource = 'AUTHOR' | 'ORIGIN';
 
+export interface MapArea {
+  readonly country: string | null;
+  readonly region: string | null;
+  readonly south: number;
+  readonly west: number;
+  readonly north: number;
+  readonly east: number;
+}
+
 export interface RecipeMarker {
   readonly id: number;
   readonly title: string;
   readonly location: string;
+  readonly country: string | null;
+  readonly region: string | null;
   readonly latitude: number;
   readonly longitude: number;
+  readonly coverImagePath: string | null;
+  readonly authorUsername: string;
+  readonly dishType: string;
+  readonly origin: string | null;
+  readonly averageRating: number | null;
 }
 
 export interface RecipeCard {
