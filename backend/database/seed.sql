@@ -239,6 +239,31 @@ LEFT JOIN (VALUES
     ON pantry.username = 'user' AND details.name = ingredient.name
 ON CONFLICT (user_id, ingredient_id) DO NOTHING;
 
+-- Populate only newly created demo lists so rerunning the seed preserves edited items.
+WITH new_lists AS (
+    INSERT INTO shopping_lists (user_id, name, permanent, planned_date)
+    SELECT u.id, demo.name, demo.permanent, demo.planned_date
+    FROM app_users u
+    CROSS JOIN (VALUES
+        ('Weekly groceries', false, current_date + 1),
+        ('Kitchen staples', true, NULL)
+    ) AS demo(name, permanent, planned_date)
+    WHERE u.email = 'user@dishly.com'
+      AND NOT EXISTS (SELECT 1 FROM shopping_lists l WHERE l.user_id = u.id AND l.name = demo.name)
+    RETURNING id, name
+)
+INSERT INTO shopping_list_items (list_id, ingredient_id, quantity, unit_code, purchased)
+SELECT l.id, i.id, demo.quantity, demo.unit, demo.purchased
+FROM (VALUES
+    ('Weekly groceries', 'Baby spinach', 150, 'G', true),
+    ('Weekly groceries', 'Parmesan', 200, 'G', false),
+    ('Weekly groceries', 'Boneless chicken breast', 500, 'G', false),
+    ('Kitchen staples', 'Olive oil', 1, 'L', false),
+    ('Kitchen staples', 'Pasta', 500, 'G', false)
+) AS demo(list_name, ingredient, quantity, unit, purchased)
+JOIN new_lists l ON l.name = demo.list_name
+JOIN ingredients i ON i.name = demo.ingredient AND i.brand IS NULL;
+
 INSERT INTO ingredient_allergens (ingredient_id, allergen_code)
 SELECT ingredient.id, seed.allergen
 FROM (VALUES

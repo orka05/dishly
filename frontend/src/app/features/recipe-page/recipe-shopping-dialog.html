@@ -1,0 +1,125 @@
+<dialog
+  #dialog
+  aria-labelledby="shopping-title"
+  (cancel)="$event.preventDefault(); !busy() && closed.emit(null)"
+>
+  <header>
+    <h2 id="shopping-title">Add to shopping list</h2>
+    <p>{{ title() }} · {{ servings() }} {{ servings() === 1 ? 'serving' : 'servings' }}</p>
+  </header>
+  @if (options.error()) {
+    <p role="alert">Could not load shopping lists and ingredients.</p>
+    <footer>
+      <button (click)="closed.emit(null)">Cancel</button
+      ><button (click)="options.reload()">Retry</button>
+    </footer>
+  } @else if (!options.hasValue()) {
+    <p role="status">Loading shopping lists…</p>
+    <button (click)="closed.emit(null)">Cancel</button>
+  } @else {
+    <form #form="ngForm" (ngSubmit)="form.valid && save()">
+      <fieldset [disabled]="busy()">
+        <div class="filters">
+          <button type="button" (click)="select('all')">Select all</button>
+          <button type="button" (click)="select('missing')" [disabled]="!hasMissing()">
+            Missing only
+          </button>
+          <button type="button" (click)="select('none')">Clear</button>
+        </div>
+        <ul aria-label="Recipe ingredients">
+          @for (row of rows(); track row.ingredient.position) {
+            @let ingredient = row.ingredient;
+            <li>
+              <label class="entry">
+                <input
+                  type="checkbox"
+                  name="selected-{{ ingredient.position }}"
+                  [(ngModel)]="row.selected"
+                />
+                <span
+                  >{{ ingredient.name }}
+                  @if (ingredient.notes) {
+                    <small>{{ ingredient.notes }}</small>
+                  }
+                </span>
+                @if (ingredient.quantity !== null) {
+                  <strong
+                    >{{ ingredient.quantity | number }}
+                    {{ ingredient.unitCode?.toLowerCase() }}</strong
+                  >
+                }
+              </label>
+              @if (row.selected && ingredient.quantity === null) {
+                <div class="amount">
+                  <input
+                    type="number"
+                    placeholder="Quantity"
+                    name="quantity-{{ ingredient.position }}"
+                    [attr.aria-label]="'Quantity for ' + ingredient.name"
+                    [(ngModel)]="row.amount"
+                    min="0.001"
+                    max="999999999.999"
+                    step="0.001"
+                    pattern="[0-9]+([.][0-9]{1,3})?"
+                    required
+                  />
+                  <select
+                    name="unit-{{ ingredient.position }}"
+                    [attr.aria-label]="'Unit for ' + ingredient.name"
+                    [(ngModel)]="row.unit"
+                    required
+                  >
+                    @for (unit of options.value().units; track unit.code) {
+                      <option [value]="unit.code">
+                        {{ unit.name }} ({{ unit.code.toLowerCase() }})
+                      </option>
+                    }
+                  </select>
+                </div>
+              }
+            </li>
+          }
+        </ul>
+        <p role="status">
+          @if (!hasMissing()) {
+            You already have every ingredient in My Ingredients.
+          } @else if (!selection().length) {
+            Select at least one ingredient.
+          } @else {
+            Missing only selects ingredients that are not in My Ingredients.
+          }
+          @if (needsAmount()) {
+            Enter a quantity for each selected ingredient without a recipe amount.
+          }
+        </p>
+        @if (options.value().lists.length) {
+          <label
+            >Shopping list
+            <select name="destination" [(ngModel)]="listId">
+              @for (list of options.value().lists; track list.id) {
+                <option [ngValue]="list.id">{{ list.name }}</option>
+              }
+              <option [ngValue]="0">+ Create new list</option>
+            </select>
+          </label>
+        }
+        @if (!listId()) {
+          <label
+            >New list name
+            <input name="newName" [(ngModel)]="newName" required maxlength="120" pattern=".*\S.*" />
+          </label>
+        }
+        @if (error()) {
+          <p role="alert">{{ error() }}</p>
+        }
+        <footer>
+          <button type="button" (click)="closed.emit(null)">Cancel</button>
+          <button type="submit" class="primary" [disabled]="!selection().length || form.invalid">
+            Add {{ selection().length }}
+            {{ selection().length === 1 ? 'ingredient' : 'ingredients' }}
+          </button>
+        </footer>
+      </fieldset>
+    </form>
+  }
+</dialog>

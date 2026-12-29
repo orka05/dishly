@@ -1,0 +1,386 @@
+<app-site-navigation />
+<main>
+  <header>
+    <h1>Groceries</h1>
+    <button class="primary" (click)="editList()" [disabled]="busy() || !lists.hasValue()">
+      + New list
+    </button>
+  </header>
+  <div class="views" role="group" aria-label="Shopping list views">
+    <button [attr.aria-pressed]="!inArchive()" [disabled]="busy()" (click)="switchView(false)">
+      Active
+    </button>
+    <button [attr.aria-pressed]="inArchive()" [disabled]="busy()" (click)="switchView(true)">
+      Archive
+    </button>
+  </div>
+  @if (error() && !mode()) {
+    <p role="alert">{{ error() }}</p>
+  }
+  @if (status()) {
+    <p role="status">{{ status() }}</p>
+  }
+  @if (lists.error()) {
+    <p role="alert">
+      Could not load shopping lists. <button (click)="lists.reload()">Retry</button>
+    </p>
+  } @else if (!lists.hasValue()) {
+    <p role="status">Loading shopping lists…</p>
+  } @else if (selected(); as list) {
+    <div class="layout">
+      <aside>
+        <h2>{{ inArchive() ? 'Archived' : 'Active' }} lists ({{ lists.value().length }})</h2>
+        <div class="choices">
+          @for (entry of lists.value(); track entry.id) {
+            <button
+              class="choice"
+              [attr.aria-current]="entry.id === list.id ? 'true' : null"
+              (click)="select(entry.id)"
+              [disabled]="busy()"
+            >
+              <strong>{{ entry.name }}</strong>
+              <small>{{ purchased(entry) }} / {{ entry.items.length }} purchased</small>
+              @if (entry.archivedAt) {
+                <small>Archived {{ entry.archivedAt | date: 'mediumDate' }}</small>
+              } @else if (entry.plannedDate) {
+                <small>{{ entry.plannedDate | date: 'mediumDate' }}</small>
+              }
+            </button>
+          }
+        </div>
+      </aside>
+
+      <section class="panel">
+        <header>
+          <h2>{{ list.name }}</h2>
+          @if (!inArchive()) {
+            <button (click)="editList(list)" [disabled]="busy()">Edit list</button>
+          }
+        </header>
+        <div class="meta">
+          <span>Created {{ list.createdAt | date: 'mediumDate' }}</span>
+          @if (list.archivedAt) {
+            <span>Archived {{ list.archivedAt | date: 'medium' }}</span>
+          }
+          @if (list.plannedDate) {
+            <span
+              >Shopping {{ list.plannedDate | date: 'mediumDate' }}
+              @if (list.reminderAt && !inArchive()) {
+                · Reminder at {{ list.reminderAt | date: 'HH:mm' }}
+              }
+            </span>
+          }
+        </div>
+        @if (inArchive()) {
+          <p class="hint">Reactivate this list to edit it, or make a copy to keep this record.</p>
+        } @else {
+          <p class="hint">
+            {{
+              list.permanent
+                ? 'Stays active after shopping'
+                : 'Archives automatically when all items are purchased'
+            }}
+          </p>
+        }
+        @if (list.items.length) {
+          <strong>{{ purchased(list) }} of {{ list.items.length }} purchased</strong>
+          <progress
+            [value]="purchased(list)"
+            [max]="list.items.length"
+            aria-label="Purchased items"
+          ></progress>
+        }
+        <div class="actions">
+          @if (inArchive()) {
+            <button class="primary" (click)="copyList(list)" [disabled]="busy()">
+              Create from list
+            </button>
+            <button (click)="open('reactivate')" [disabled]="busy()">Reactivate</button>
+          } @else {
+            <button class="primary" (click)="editItem()" [disabled]="busy()">
+              + Add ingredient
+            </button>
+            @if (purchased(list) < list.items.length) {
+              <button (click)="open('all')" [disabled]="busy()">Mark all purchased</button>
+            }
+            <button (click)="open('archive')" [disabled]="busy()">Archive list</button>
+          }
+        </div>
+        <ul>
+          @for (item of list.items; track item.id) {
+            <li>
+              <label [class.done]="item.purchased">
+                <input
+                  type="checkbox"
+                  [checked]="item.purchased"
+                  (click)="toggle(list, item, $event)"
+                  [disabled]="busy() || inArchive()"
+                />
+                <span
+                  >{{ item.name }}
+                  @if (item.brand) {
+                    ({{ item.brand }})
+                  }
+                </span>
+              </label>
+              <span class="amount">{{ item.quantity }} {{ item.unitCode.toLowerCase() }}</span>
+              @if (!inArchive()) {
+                <div class="actions">
+                  <button
+                    [attr.aria-label]="'Edit ' + item.name"
+                    (click)="editItem(item)"
+                    [disabled]="busy()"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    [attr.aria-label]="'Remove ' + item.name"
+                    (click)="open('remove', item)"
+                    [disabled]="busy()"
+                  >
+                    Remove
+                  </button>
+                </div>
+              }
+            </li>
+          } @empty {
+            <li class="hint">
+              {{
+                inArchive()
+                  ? 'This list was archived without items.'
+                  : 'Your list is empty. Add an ingredient to start shopping.'
+              }}
+            </li>
+          }
+        </ul>
+      </section>
+    </div>
+  } @else if (requestedId() !== null) {
+    <section class="panel empty" role="status">
+      @if (inArchive()) {
+        <h2>Shopping list unavailable</h2>
+        <p>Choose Active or Archive to see your lists.</p>
+      } @else {
+        <p>Looking for this list in the archive…</p>
+      }
+    </section>
+  } @else {
+    <section class="panel empty">
+      <img src="dishly/home/nav-groceries.png" alt="" width="44" height="44" />
+      @if (inArchive()) {
+        <h2>No archived lists yet</h2>
+        <p>Completed and manually archived lists will appear here.</p>
+      } @else {
+        <h2>No active shopping lists</h2>
+        <p>Use New list to plan your next shopping trip.</p>
+      }
+    </section>
+  }
+</main>
+
+<dialog
+  #editor
+  aria-labelledby="dialog-title"
+  (cancel)="$event.preventDefault(); !busy() && close()"
+>
+  @if (mode()) {
+    <form #form="ngForm" (ngSubmit)="form.valid && submit()">
+      <fieldset [disabled]="busy()">
+        @switch (mode()) {
+          @case ('copy')
+          @case ('list') {
+            <h2 id="dialog-title">
+              {{
+                mode() === 'copy'
+                  ? 'Create from list'
+                  : editingList
+                    ? 'Edit shopping list'
+                    : 'New shopping list'
+              }}
+            </h2>
+            @if (mode() === 'copy') {
+              <p>All items will start unchecked. The original list stays in the archive.</p>
+            }
+            <label class="field"
+              >List name
+              <input
+                class="field__input"
+                name="name"
+                [(ngModel)]="listDraft.name"
+                required
+                maxlength="120"
+                pattern=".*\S.*"
+                placeholder="Weekly groceries"
+              />
+            </label>
+            <div class="field-grid">
+              <label class="field"
+                >Shopping date
+                <input
+                  class="field__input"
+                  type="date"
+                  name="date"
+                  [(ngModel)]="listDraft.date"
+                  (ngModelChange)="!$event && (listDraft.time = '')"
+                />
+              </label>
+              <label class="field"
+                >Reminder time
+                <input
+                  class="field__input"
+                  type="time"
+                  name="time"
+                  [(ngModel)]="listDraft.time"
+                  [disabled]="!listDraft.date"
+                />
+              </label>
+            </div>
+            <p class="hint">Optional. Set both date and time to receive a reminder.</p>
+            <label class="check"
+              ><input type="checkbox" name="permanent" [(ngModel)]="listDraft.permanent" />Keep this
+              list active after shopping</label
+            >
+            <p class="hint">Otherwise, buying the last item archives the list.</p>
+          }
+          @case ('item') {
+            <h2 id="dialog-title">{{ editingItem ? 'Edit ingredient' : 'Add ingredient' }}</h2>
+            @if (options.hasValue()) {
+              @if (editingItem; as item) {
+                <p>
+                  {{ item.name }}
+                  @if (item.brand) {
+                    ({{ item.brand }})
+                  }
+                </p>
+              } @else {
+                <label class="field"
+                  >Ingredient
+                  <select
+                    class="field__input"
+                    name="ingredient"
+                    [(ngModel)]="itemDraft.ingredientId"
+                    required
+                  >
+                    <option [ngValue]="0" disabled>Choose an ingredient</option>
+                    @for (ingredient of options.value().ingredients; track ingredient.id) {
+                      <option [ngValue]="ingredient.id">
+                        {{ ingredient.name }}
+                        {{ ingredient.brand ? '(' + ingredient.brand + ')' : '' }} ·
+                        {{ ingredient.category }}
+                      </option>
+                    }
+                  </select>
+                </label>
+              }
+              <div class="field-grid">
+                <label class="field"
+                  >Quantity
+                  <input
+                    class="field__input"
+                    type="number"
+                    name="quantity"
+                    min="0.001"
+                    max="999999999.999"
+                    step="0.001"
+                    pattern="[0-9]+([.][0-9]{1,3})?"
+                    required
+                    [(ngModel)]="itemDraft.quantity"
+                  />
+                </label>
+                <label class="field"
+                  >Unit
+                  <select
+                    class="field__input"
+                    name="unit"
+                    required
+                    [(ngModel)]="itemDraft.unitCode"
+                  >
+                    <option value="" disabled>Choose a unit</option>
+                    @for (unit of options.value().units; track unit.code) {
+                      <option [value]="unit.code">
+                        {{ unit.name }} ({{ unit.code.toLowerCase() }})
+                      </option>
+                    }
+                  </select>
+                </label>
+              </div>
+              <p class="hint">Enter a positive quantity with up to three decimal places.</p>
+            } @else if (options.error()) {
+              <p role="alert">
+                Could not load the catalog.
+                <button type="button" (click)="options.reload()">Retry</button>
+              </p>
+            } @else {
+              <p>Loading catalog…</p>
+            }
+          }
+          @case ('archive') {
+            <h2 id="dialog-title">Archive {{ selected()?.name }}?</h2>
+            <p>Your checkmarks will be saved and any scheduled reminder will be cancelled.</p>
+          }
+          @case ('reactivate') {
+            @if (selected(); as list) {
+              <h2 id="dialog-title">Reactivate {{ list.name }}?</h2>
+              @if (list.items.length && purchased(list) === list.items.length) {
+                <p>All items will be unchecked for your next shopping trip.</p>
+              } @else {
+                <p>The list will return to Active with your progress saved.</p>
+              }
+              @if (list.reminderAt) {
+                <p>A future reminder will be restored if its scheduled time has not passed.</p>
+              }
+            }
+          }
+          @case ('remove') {
+            <h2 id="dialog-title">Remove {{ editingItem?.name }}?</h2>
+            <p>This removes the ingredient from {{ selected()?.name }}.</p>
+          }
+          @case ('all') {
+            <h2 id="dialog-title">Mark all items as purchased?</h2>
+            @if (!selected()?.permanent) {
+              <p>This will also archive {{ selected()?.name }}.</p>
+            }
+          }
+        }
+        @if (error()) {
+          <p role="alert">{{ error() }}</p>
+        }
+        <footer>
+          <button type="button" (click)="close()">Cancel</button>
+          <button
+            class="primary"
+            type="submit"
+            [disabled]="
+              form.invalid ||
+              (mode() === 'item' && (!options.hasValue() || !itemDraft.ingredientId))
+            "
+          >
+            @switch (mode()) {
+              @case ('archive') {
+                Archive list
+              }
+              @case ('reactivate') {
+                Reactivate
+              }
+              @case ('copy') {
+                Create list
+              }
+              @case ('list') {
+                {{ editingList ? 'Save changes' : 'Create list' }}
+              }
+              @case ('item') {
+                {{ editingItem ? 'Save changes' : 'Add ingredient' }}
+              }
+              @case ('remove') {
+                Remove
+              }
+              @case ('all') {
+                Mark all purchased
+              }
+            }
+          </button>
+        </footer>
+      </fieldset>
+    </form>
+  }
+</dialog>

@@ -83,7 +83,7 @@ public class RecipeRepositoryImpl implements RecipeRepository {
     @Override
     public List<Ingredient> findIngredientsByRecipeId(long id) {
         return jdbcTemplate.query("""
-                SELECT i.id, ri.position, i.name, ri.quantity, ri.unit_code, u.name AS unit, ri.notes
+                SELECT i.id, ri.position, i.name, i.default_unit_code, ri.quantity, ri.unit_code, u.name AS unit, ri.notes
                 FROM recipe_ingredients ri
                 JOIN ingredients i ON i.id = ri.ingredient_id
                 LEFT JOIN measurement_units u ON u.code = ri.unit_code
@@ -93,6 +93,7 @@ public class RecipeRepositoryImpl implements RecipeRepository {
                         row.getLong("id"),
                         row.getInt("position"),
                         row.getString("name"),
+                        row.getString("default_unit_code"),
                         row.getBigDecimal("quantity"),
                         row.getString("unit_code"),
                         row.getString("unit"),

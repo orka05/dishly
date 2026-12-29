@@ -104,6 +104,29 @@ CREATE TABLE user_ingredients (
 );
 CREATE INDEX user_ingredients_expiry_idx ON user_ingredients (expires_on) WHERE expires_on IS NOT NULL;
 
+CREATE TABLE shopping_lists (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id bigint NOT NULL REFERENCES app_users ON DELETE CASCADE,
+    name text NOT NULL CHECK (char_length(btrim(name)) BETWEEN 1 AND 120),
+    created_at timestamptz NOT NULL DEFAULT now(),
+    planned_date date,
+    reminder_at timestamptz,
+    permanent boolean NOT NULL DEFAULT false,
+    archived_at timestamptz,
+    CHECK (reminder_at IS NULL OR planned_date IS NOT NULL)
+);
+CREATE INDEX shopping_lists_active_idx ON shopping_lists (user_id, id DESC) WHERE archived_at IS NULL;
+
+CREATE TABLE shopping_list_items (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    list_id bigint NOT NULL REFERENCES shopping_lists ON DELETE CASCADE,
+    ingredient_id bigint NOT NULL REFERENCES ingredients,
+    quantity numeric(12,3) NOT NULL CHECK (quantity > 0),
+    unit_code text NOT NULL REFERENCES measurement_units,
+    purchased boolean NOT NULL DEFAULT false,
+    UNIQUE (list_id, ingredient_id, unit_code)
+);
+
 CREATE TABLE ingredient_allergens (
     ingredient_id bigint NOT NULL REFERENCES ingredients ON DELETE CASCADE,
     allergen_code text NOT NULL REFERENCES allergens,

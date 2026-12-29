@@ -27,7 +27,7 @@ export class SiteNavigation {
     { label: 'Home', icon: 'home.png', path: '/' },
     { label: 'Map', icon: 'map.svg', path: '/map' },
     { label: 'My Ingredients', icon: 'ingredients.svg', path: '/my-ingredients' },
-    { label: 'Groceries', icon: 'groceries.png' },
+    { label: 'Groceries', icon: 'groceries.png', path: '/groceries' },
     this.session.isLoggedIn()
       ? { label: 'Account', icon: 'account.png', path: '/profile' }
       : { label: 'Log in', icon: 'account.png', path: '/login' },

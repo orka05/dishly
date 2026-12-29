@@ -53,6 +53,13 @@ export const routes: Routes = [
     pathMatch: 'full',
   },
   {
+    path: 'groceries',
+    loadComponent: () =>
+      import('./features/shopping-lists/shopping-lists').then((m) => m.ShoppingLists),
+    canActivate: [userGuard],
+    title: 'Groceries | Dishly',
+  },
+  {
     path: 'my-ingredients',
     loadComponent: () =>
       import('./features/user-ingredients/user-ingredients').then(

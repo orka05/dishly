@@ -24,6 +24,7 @@ public record RecipeDetails(
             long id,
             int position,
             String name,
+            String defaultUnitCode,
             BigDecimal quantity,
             String unitCode,
             String unit,

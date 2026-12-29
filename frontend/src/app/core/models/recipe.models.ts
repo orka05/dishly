@@ -25,9 +25,12 @@ export interface RecipeDetails extends RecipeCard {
   readonly authorProfileAvailable: boolean;
   readonly description: string | null;
   readonly ingredients: readonly {
+    readonly id: number;
     readonly position: number;
     readonly name: string;
+    readonly defaultUnitCode: string;
     readonly quantity: number | null;
+    readonly unitCode: string | null;
     readonly unit: string | null;
     readonly notes: string | null;
   }[];

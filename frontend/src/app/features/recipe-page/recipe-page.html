@@ -18,7 +18,10 @@
           #cover
           [src]="imageUrl()"
           [alt]="meal.title"
-          (load)="cover.style.maxWidth = cover.naturalWidth + 'px'; cover.style.maxHeight = cover.naturalHeight + 'px'"
+          (load)="
+            cover.style.maxWidth = cover.naturalWidth + 'px';
+            cover.style.maxHeight = cover.naturalHeight + 'px'
+          "
         />
         <app-photo-menu
           [photo]="{
@@ -59,7 +62,7 @@
           </li>
           <li>
             <span class="icon servings-icon" aria-hidden="true"></span>
-            {{ meal.servings }} {{ meal.servings === 1 ? 'serving' : 'servings' }}
+            {{ servings() }} {{ servings() === 1 ? 'serving' : 'servings' }}
           </li>
         </ul>
 
@@ -95,9 +98,32 @@
 
     <div class="recipe-content">
       <section class="ingredients" aria-labelledby="ingredients-heading">
-        <h2 id="ingredients-heading">Ingredients</h2>
+        <div class="ingredient-header">
+          <h2 id="ingredients-heading">Ingredients</h2>
+          <div class="portions" role="group" aria-label="Servings">
+            <button
+              type="button"
+              aria-label="Decrease servings"
+              [disabled]="servings() <= 1"
+              (click)="servings.set(servings() - 1)"
+            >
+              −
+            </button>
+            <span aria-live="polite"
+              >{{ servings() }} {{ servings() === 1 ? 'serving' : 'servings' }}</span
+            >
+            <button
+              type="button"
+              aria-label="Increase servings"
+              [disabled]="servings() >= 99"
+              (click)="servings.set(servings() + 1)"
+            >
+              +
+            </button>
+          </div>
+        </div>
         <ul>
-          @for (ingredient of meal.ingredients; track ingredient.position) {
+          @for (ingredient of ingredients(); track ingredient.position) {
             <li>
               <span>
                 {{ ingredient.name }}
@@ -113,6 +139,26 @@
             <li>No ingredients listed.</li>
           }
         </ul>
+        @if (session.user()?.role === 'USER' && ingredients().length) {
+          <button type="button" class="shop" (click)="shopping.set('open')">
+            Add to shopping list
+          </button>
+          @let result = shopping();
+          @if (result === 'open') {
+            <app-recipe-shopping-dialog
+              [recipeId]="meal.id"
+              [title]="meal.title"
+              [servings]="servings()"
+              [ingredients]="ingredients()"
+              (closed)="shopping.set($event)"
+            />
+          } @else if (result) {
+            <p class="added" role="status">
+              Added to
+              <a routerLink="/groceries" [queryParams]="{ list: result.id }">{{ result.name }}</a>
+            </p>
+          }
+        }
       </section>
 
       <section class="instructions" aria-labelledby="instructions-heading">
