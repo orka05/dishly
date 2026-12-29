@@ -213,6 +213,40 @@ h2 {
   background: var(--surface);
 }
 
+.ingredient-header, .portions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ingredient-header {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.ingredient-header h2 { margin: 0; }
+.portions, .added { font-size: 14px; }
+.portions button, .shop {
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  color: var(--accent);
+  background: white;
+  cursor: pointer;
+}
+.portions button { width: 34px; height: 34px; font-size: 18px; }
+.portions button:disabled { opacity: .45; cursor: default; }
+.shop {
+  width: 100%;
+  padding: 12px;
+  margin-top: 14px;
+  background: var(--accent);
+  color: white;
+}
+.shop:hover { background: #983d00; }
+.added { margin-top: 10px; overflow-wrap: anywhere; }
+.added a { color: var(--accent); }
+
 .ingredients li + li {
   border-top: 1px solid var(--line);
 }

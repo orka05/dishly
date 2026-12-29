@@ -5,6 +5,18 @@ export interface ShoppingListInput {
   permanent: boolean;
 }
 
+export interface RecipeShoppingRequest {
+  listId: number | null;
+  newListName: string | null;
+  servings: number;
+  ingredients: {
+    position: number;
+    ingredientId: number;
+    quantity: number | null;
+    unitCode: string | null;
+  }[];
+}
+
 export interface ShoppingItemInput {
   ingredientId: number;
   quantity: number;

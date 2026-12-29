@@ -1,6 +1,10 @@
 package com.dishly.service.impl;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
@@ -8,10 +12,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.dishly.dto.RecipeDetails.Ingredient;
+import com.dishly.dto.RecipeShoppingRequest;
 import com.dishly.dto.ShoppingList;
 import com.dishly.dto.ShoppingList.Input;
 import com.dishly.dto.ShoppingList.Item;
 import com.dishly.dto.ShoppingList.ItemInput;
+import com.dishly.repository.RecipeRepository;
 import com.dishly.repository.ShoppingListRepository;
 import com.dishly.repository.UserIngredientRepository;
 import com.dishly.service.NotificationService;
@@ -23,12 +30,14 @@ public class ShoppingListServiceImpl implements ShoppingListService {
     private final ShoppingListRepository lists;
     private final UserIngredientRepository catalog;
     private final NotificationService notifications;
+    private final RecipeRepository recipes;
 
     public ShoppingListServiceImpl(ShoppingListRepository lists, UserIngredientRepository catalog,
-            NotificationService notifications) {
+            NotificationService notifications, RecipeRepository recipes) {
         this.lists = lists;
         this.catalog = catalog;
         this.notifications = notifications;
+        this.recipes = recipes;
     }
 
     @Override
@@ -41,6 +50,54 @@ public class ShoppingListServiceImpl implements ShoppingListService {
     public ShoppingList create(long userId, Input input) {
         validatePlan(input);
         return finishChange(userId, lists.create(userId, input), true);
+    }
+
+    @Override
+    public ShoppingList addFromRecipe(long userId, long recipeId, RecipeShoppingRequest request) {
+        boolean creating = request.listId() == null;
+        if (creating != (request.newListName() != null) || (creating && request.newListName().isBlank())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose an active list or name a new list.");
+        }
+        var recipe = recipes.findSummaryById(recipeId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Recipe not found."));
+        var byPosition = new HashMap<Integer, Ingredient>();
+        for (var ingredient : recipes.findIngredientsByRecipeId(recipeId)) {
+            byPosition.put(ingredient.position(), ingredient);
+        }
+
+        var items = new ArrayList<ItemInput>();
+        for (var selection : request.ingredients()) {
+            var ingredient = byPosition.remove(selection.position());
+            if (ingredient == null || ingredient.id() != selection.ingredientId()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid or repeated recipe ingredient.");
+            }
+            BigDecimal quantity;
+            String unit;
+            if (ingredient.quantity() == null) {
+                quantity = selection.quantity();
+                unit = selection.unitCode();
+                if (quantity == null || unit == null || !catalog.containsUnit(unit)) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Enter a shopping quantity and unit.");
+                }
+            } else {
+                quantity = ingredient.quantity().multiply(BigDecimal.valueOf(request.servings()))
+                        .divide(BigDecimal.valueOf(recipe.card().servings()), 3, RoundingMode.HALF_UP)
+                        .max(new BigDecimal("0.001"));
+                unit = ingredient.unitCode();
+            }
+            items.add(new ItemInput(ingredient.id(), quantity, unit));
+        }
+        long id;
+        if (creating) {
+            id = lists.create(userId, new Input(request.newListName(), null, null, false));
+        } else {
+            id = request.listId();
+            lock(userId, id);
+        }
+        for (var item : items) {
+            lists.addItem(id, item);
+        }
+        return lists.find(userId, id).orElseThrow();
     }
 
     @Override

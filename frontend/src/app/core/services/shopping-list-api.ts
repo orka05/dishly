@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, forkJoin } from 'rxjs';
 import {
+  RecipeShoppingRequest,
   ShoppingItemInput,
   ShoppingList,
   ShoppingListInput,
@@ -22,8 +23,24 @@ export class ShoppingListApi {
       ingredients: this.http.get<ShoppingOptions['ingredients']>(
         '/api/users/me/category-suggestions/ingredients',
       ),
-      units: this.http.get<ShoppingOptions['units']>('/api/users/me/ingredients/units'),
+      units: this.units(),
     });
+  }
+
+  private units() {
+    return this.http.get<ShoppingOptions['units']>('/api/users/me/ingredients/units');
+  }
+
+  recipeOptions() {
+    return forkJoin({
+      lists: this.active(),
+      inventory: this.http.get<{ ingredientId: number }[]>('/api/users/me/ingredients'),
+      units: this.units(),
+    });
+  }
+
+  addFromRecipe(recipeId: number, input: RecipeShoppingRequest) {
+    return this.http.post<ShoppingList>(`${this.url}/from-recipe/${recipeId}`, input);
   }
 
   create(input: ShoppingListInput) {

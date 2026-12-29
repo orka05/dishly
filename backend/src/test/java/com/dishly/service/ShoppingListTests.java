@@ -6,16 +6,21 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.dishly.dto.RecipeShoppingRequest;
+import com.dishly.dto.RecipeShoppingRequest.Selection;
 import com.dishly.dto.ShoppingList.Input;
 import com.dishly.dto.ShoppingList.ItemInput;
 
@@ -89,6 +94,125 @@ class ShoppingListTests {
         assertNull(reminder(id));
         assertTrue(lists.active(owner).isEmpty());
         assertThrows(ResponseStatusException.class, () -> lists.addItem(owner, id, item("G")));
+    }
+
+    @Test
+    void scalesRecipeAmountsAndCombinesWithAnExistingListWithoutChangingRecipe() {
+        long recipe = createRecipe();
+        var measured = new Selection(1, ingredient, null, null);
+        var unmeasured = new Selection(2, ingredient, BigDecimal.ONE, "KG");
+        var created = lists.addFromRecipe(owner, recipe,
+                new RecipeShoppingRequest(null, "Dinner", 2, List.of(measured, unmeasured)));
+        assertEquals(2, created.items().size());
+        assertEquals(new BigDecimal("66.667"), created.items().getFirst().quantity());
+        assertEquals("G", created.items().getFirst().unitCode());
+        assertEquals("KG", created.items().getLast().unitCode());
+        assertEquals(new BigDecimal("1.000"), created.items().getLast().quantity());
+
+        var updated = lists.addFromRecipe(owner, recipe,
+                new RecipeShoppingRequest(created.id(), null, 6, List.of(measured)));
+        assertEquals(1, lists.active(owner).size());
+        assertEquals(new BigDecimal("266.667"), updated.items().getFirst().quantity());
+        assertEquals(new BigDecimal("100.000"), jdbc.sql(
+                "SELECT quantity FROM recipe_ingredients WHERE recipe_id = ? AND position = 1")
+                .param(recipe).query(BigDecimal.class).single());
+    }
+
+    @Test
+    void rejectsForeignArchivedOrInvalidRecipeImportsWithoutPartialChanges() {
+        long recipe = createRecipe();
+        long id = lists.create(owner, new Input("Lunch", null, null, false)).id();
+        var selected = new Selection(1, ingredient, null, null);
+        var request = new RecipeShoppingRequest(id, null, 3, List.of(selected));
+        long other = createUser();
+        assertThrows(ResponseStatusException.class, () -> lists.addFromRecipe(other, recipe, request));
+        assertThrows(ResponseStatusException.class, () -> lists.addFromRecipe(owner, recipe,
+                new RecipeShoppingRequest(id, null, 3, List.of(selected, selected))));
+        assertTrue(lists.active(owner).getFirst().items().isEmpty());
+        assertThrows(ResponseStatusException.class, () -> lists.addFromRecipe(owner, recipe,
+                new RecipeShoppingRequest(null, "Invalid", 3, List.of(selected, new Selection(2, ingredient, null, null)))));
+        assertEquals(1, lists.active(owner).size());
+        lists.addFromRecipe(owner, recipe, request);
+        lists.purchaseAll(owner, id);
+        assertThrows(ResponseStatusException.class, () -> lists.addFromRecipe(owner, recipe, request));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "100, 1, 33.333",
+            "100, 3, 100.000",
+            "100, 99, 3300.000",
+            "0.001, 1, 0.001",
+            "0.005, 2, 0.003"
+    })
+    void scalesOnlySelectedIngredientsUsingTheStoredAmountAndUnit(
+            BigDecimal amount, int servings, BigDecimal expected) {
+        long recipe = createRecipe();
+        jdbc.sql("UPDATE recipe_ingredients SET quantity = ? WHERE recipe_id = ? AND position = 1")
+                .params(amount, recipe).update();
+        var selected = new Selection(1, ingredient, BigDecimal.TEN, "KG");
+        var list = lists.addFromRecipe(owner, recipe,
+                new RecipeShoppingRequest(null, "Breakfast", servings, List.of(selected)));
+
+        assertEquals(1, list.items().size());
+        assertEquals("G", list.items().getFirst().unitCode());
+        assertEquals(expected, list.items().getFirst().quantity());
+    }
+
+    @Test
+    void mergesRepeatedIngredientsAndReopensOnlyMatchingPurchasedItems() {
+        long recipe = createRecipe();
+        var due = Instant.now().plus(1, ChronoUnit.DAYS).truncatedTo(ChronoUnit.MINUTES);
+        long id = lists.create(owner, new Input("Pantry", LocalDate.now().plusDays(1), due, true)).id();
+        lists.addItem(owner, id, item("G"));
+        lists.addItem(owner, id, item("KG"));
+        lists.purchaseAll(owner, id);
+
+        var result = lists.addFromRecipe(owner, recipe, new RecipeShoppingRequest(id, null, 6, List.of(
+                new Selection(1, ingredient, null, null),
+                new Selection(2, ingredient, new BigDecimal("2.5"), "G"))));
+
+        assertTrue(result.permanent());
+        assertEquals(due, reminder(id));
+        assertEquals(2, result.items().size());
+        assertEquals(new BigDecimal("203.500"), result.items().getFirst().quantity());
+        assertFalse(result.items().getFirst().purchased());
+        assertEquals(new BigDecimal("1.000"), result.items().getLast().quantity());
+        assertTrue(result.items().getLast().purchased());
+    }
+
+    @Test
+    void rejectsAmbiguousDestinationMismatchedIngredientAndUnknownUnit() {
+        long recipe = createRecipe();
+        var list = lists.create(owner, new Input("Original", null, null, false));
+        var selection = List.of(new Selection(1, ingredient, null, null));
+        var invalid = List.of(
+                new RecipeShoppingRequest(null, null, 3, selection),
+                new RecipeShoppingRequest(null, "  ", 3, selection),
+                new RecipeShoppingRequest(list.id(), "Another", 3, selection),
+                new RecipeShoppingRequest(list.id(), null, 3, List.of(new Selection(1, ingredient + 1, null, null))),
+                new RecipeShoppingRequest(list.id(), null, 3, List.of(new Selection(3, ingredient, null, null))),
+                new RecipeShoppingRequest(null, "New", 3, List.of(new Selection(2, ingredient, BigDecimal.ONE, "UNKNOWN"))));
+        for (var request : invalid) {
+            var error = assertThrows(ResponseStatusException.class,
+                    () -> lists.addFromRecipe(owner, recipe, request));
+            assertEquals(400, error.getStatusCode().value());
+        }
+        assertEquals(List.of(list), lists.active(owner));
+    }
+
+    private long createRecipe() {
+        long id = jdbc.sql("""
+                INSERT INTO recipes (author_id, title, meal_type_code, dish_type_code, diet_type_code,
+                                     servings, total_minutes, cover_image_path)
+                VALUES (?, 'Oats', (SELECT min(code) FROM meal_types), (SELECT min(code) FROM dish_types),
+                        (SELECT min(code) FROM diet_types), 3, 5, 'test.jpg') RETURNING id
+                """).param(owner).query(Long.class).single();
+        jdbc.sql("""
+                INSERT INTO recipe_ingredients (recipe_id, position, ingredient_id, quantity, unit_code)
+                VALUES (?, 1, ?, 100, 'G'), (?, 2, ?, NULL, NULL)
+                """).params(id, ingredient, id, ingredient).update();
+        return id;
     }
 
     private Instant reminder(long id) {

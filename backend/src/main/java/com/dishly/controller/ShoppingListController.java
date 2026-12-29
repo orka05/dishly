@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.dishly.dto.RecipeShoppingRequest;
 import com.dishly.dto.ShoppingList;
 import com.dishly.dto.ShoppingList.Input;
 import com.dishly.dto.ShoppingList.ItemInput;
@@ -42,6 +43,12 @@ public class ShoppingListController {
     @ResponseStatus(HttpStatus.CREATED)
     public ShoppingList create(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody Input input) {
         return lists.create(userId(jwt), input);
+    }
+
+    @PostMapping("/from-recipe/{recipeId}")
+    public ShoppingList addFromRecipe(@AuthenticationPrincipal Jwt jwt, @PathVariable long recipeId,
+            @Valid @RequestBody RecipeShoppingRequest request) {
+        return lists.addFromRecipe(userId(jwt), recipeId, request);
     }
 
     @PutMapping("/{id}")
