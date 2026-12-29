@@ -14,7 +14,7 @@
   "/api/users": {
     "target": "http://localhost:8080"
   },
-  "^/api/users/me/(?:category-suggestions|ingredients)(?:[/?]|$)": {
+  "^/api/users/me/(?:category-suggestions|ingredients|shopping-lists)(?:[/?]|$)": {
     "target": "http://localhost:8080"
   },
   "/api/locations": {

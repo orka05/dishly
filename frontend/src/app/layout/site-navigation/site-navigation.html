@@ -10,7 +10,7 @@
             class="nav-item"
             [routerLink]="item.path"
             routerLinkActive="current"
-            [routerLinkActiveOptions]="{ exact: true }"
+            [routerLinkActiveOptions]="{ exact: item.path !== '/groceries' }"
             ariaCurrentWhenActive="page"
           >
             <span
