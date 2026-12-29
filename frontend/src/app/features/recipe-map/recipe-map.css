@@ -77,6 +77,11 @@ button {
   text-decoration: underline;
 }
 
+.map-frame {
+  position: relative;
+  isolation: isolate;
+}
+
 .map {
   isolation: isolate;
   height: max(360px, calc(100dvh - 248px));
@@ -84,6 +89,90 @@ button {
   border: 1px solid #e6ddd4;
   font-family: Nunito, sans-serif;
   overflow-wrap: anywhere;
+}
+
+aside {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: min(370px, 90%);
+  max-height: calc(100% - 28px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 16px;
+  background: #fffdfa;
+  box-shadow: 0 4px 22px #381f0b30;
+  font:
+    600 14px Nunito,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.panel-heading,
+.recipe {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+}
+
+.panel-heading {
+  position: sticky;
+  top: 0;
+  background: inherit;
+  justify-content: space-between;
+  padding-block: 6px;
+}
+
+h2 {
+  font-size: 19px;
+  margin: 0;
+}
+
+.panel-heading button {
+  font-size: 24px;
+  min-width: 40px;
+}
+
+.recipe {
+  text-decoration: none;
+  border-top: 1px solid #efe8de;
+  color: #635950;
+}
+
+.recipe:hover,
+.recipe:focus-visible {
+  background: #fff1dd;
+}
+
+.photo {
+  flex: 0 0 84px;
+  height: 84px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #efe8de url('/dishly/home/nav-map.svg') center / 32px no-repeat;
+}
+
+.photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.details {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+
+.details strong {
+  font-size: 17px;
+  color: #181614;
+}
+
+.rating {
+  font-weight: 800;
+  color: var(--accent);
 }
 
 @media (max-width: 800px) {
@@ -101,6 +190,12 @@ button {
   }
 
   .map {
-    height: max(300px, calc(100dvh - 300px - env(safe-area-inset-bottom)));
+    height: max(300px, calc(100dvh - 360px - env(safe-area-inset-bottom)));
+  }
+
+  aside {
+    inset: auto 8px 20px;
+    width: auto;
+    max-height: 65%;
   }
 }

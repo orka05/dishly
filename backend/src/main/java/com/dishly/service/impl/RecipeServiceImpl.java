@@ -3,10 +3,14 @@ package com.dishly.service.impl;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
+import com.dishly.dto.MapArea;
 import com.dishly.dto.PantryRecipes;
+import com.dishly.dto.RecipeRequest;
 import com.dishly.dto.RecipeCard;
 import com.dishly.dto.RecipeDetails;
 import com.dishly.dto.RecipeMarker;
@@ -24,8 +28,22 @@ public class RecipeServiceImpl implements RecipeService {
 
 
 	@Override
-	public List<RecipeMarker> getMarkers(RecipeMarker.Source source) {
-		return recipeRepository.findMarkers(source);
+	public List<MapArea> getMapAreas() {
+		return recipeRepository.findMapAreas();
+	}
+
+	@Override
+	public List<RecipeMarker> getMarkers(RecipeMarker.Source source, String country, String region) {
+		return recipeRepository.findMarkers(source, placeName(country), placeName(region));
+	}
+
+	private static String placeName(String value) {
+		if (value == null) return null;
+		String name = value.strip();
+		if (name.length() > RecipeRequest.SHORT_TEXT || !PlaceName.isValid(name)) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Enter a valid country or region.");
+		}
+		return name;
 	}
 
     // Returns list of DTO objects for recipe cards sorted by creation date descending

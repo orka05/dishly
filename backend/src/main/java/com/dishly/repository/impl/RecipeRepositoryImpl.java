@@ -6,6 +6,7 @@ import java.util.List;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
+import com.dishly.dto.MapArea;
 import com.dishly.dto.PantryRecipes;
 import com.dishly.dto.RecipeCard;
 import com.dishly.dto.RecipeMarker;
@@ -23,7 +24,26 @@ public class RecipeRepositoryImpl implements RecipeRepository {
     }
 
 	@Override
-	public List<RecipeMarker> findMarkers(RecipeMarker.Source source) {
+	public List<MapArea> findMapAreas() {
+		return jdbcTemplate.query("""
+				WITH areas AS (
+				    SELECT country, NULL AS region, latitude, longitude FROM locations WHERE country IS NOT NULL
+				    UNION ALL
+				    SELECT country, region, latitude, longitude FROM locations WHERE region IS NOT NULL
+				)
+				SELECT min(country) AS country, min(region) AS region,
+				       min(latitude) AS south, min(longitude) AS west,
+				       max(latitude) AS north, max(longitude) AS east
+				FROM areas
+				WHERE latitude IS NOT NULL AND longitude IS NOT NULL
+				GROUP BY lower(country), lower(region)
+				ORDER BY country, region NULLS FIRST
+				""", (row, index) -> new MapArea(row.getString("country"), row.getString("region"),
+						row.getDouble("south"), row.getDouble("west"), row.getDouble("north"), row.getDouble("east")));
+	}
+
+	@Override
+	public List<RecipeMarker> findMarkers(RecipeMarker.Source source, String country, String region) {
 		// Use the public region captured at publication, never the author's current profile.
 		String locationKey = switch (source) {
 			case AUTHOR -> "author_location_id";
@@ -31,14 +51,22 @@ public class RecipeRepositoryImpl implements RecipeRepository {
 		};
 		return jdbcTemplate.query("""
 				SELECT r.id, r.title, concat_ws(', ', coalesce(l.city, l.region), l.country) AS location,
-				       l.latitude, l.longitude
+				       l.latitude, l.longitude, c.cover_image_path, c.author_username, c.dish_type,
+				       nullif(concat_ws(', ', o.city, nullif(o.region, o.city), o.country), '') AS origin,
+				       c.average_rating
 				FROM recipes r
 				JOIN locations l ON l.id = r.%s
+				JOIN recipe_cards c ON c.id = r.id
+				LEFT JOIN locations o ON o.id = r.origin_location_id
 				WHERE l.latitude IS NOT NULL AND l.longitude IS NOT NULL
+				  AND (CAST(? AS text) IS NULL OR lower(l.country) = lower(?))
+				  AND (CAST(? AS text) IS NULL OR lower(l.region) = lower(?))
 				ORDER BY r.title, r.id
 				""".formatted(locationKey), (row, index) -> new RecipeMarker(row.getLong("id"),
 						row.getString("title"), row.getString("location"),
-						row.getDouble("latitude"), row.getDouble("longitude")));
+						row.getDouble("latitude"), row.getDouble("longitude"), row.getString("cover_image_path"),
+						row.getString("author_username"), row.getString("dish_type"), row.getString("origin"),
+						row.getBigDecimal("average_rating")), country, country, region, region);
 	}
 
     @Override

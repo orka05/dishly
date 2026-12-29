@@ -1,0 +1,67 @@
+<div class="search">
+  <svg
+    width="20"
+    height="20"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    aria-hidden="true"
+  >
+    <circle cx="10" cy="10" r="7" />
+    <path d="m15 15 6 6" stroke-linecap="round" />
+  </svg>
+  <input
+    #input
+    role="combobox"
+    aria-label="Search by country or region"
+    aria-autocomplete="list"
+    [attr.aria-controls]="open() ? 'area-options' : null"
+    [attr.aria-expanded]="open()"
+    [attr.aria-activedescendant]="open() && active() >= 0 ? 'area-' + active() : null"
+    autocomplete="off"
+    placeholder="Search by country or region"
+    [value]="query()"
+    (focus)="open.set(true); input.select()"
+    (click)="open.set(true)"
+    (input)="edit(input.value)"
+    (keydown)="onKey($event)"
+    (blur)="dismiss()"
+  />
+  @if (query()) {
+    <button
+      type="button"
+      aria-label="Clear location"
+      (mousedown)="$event.preventDefault()"
+      (click)="select(null)"
+    >
+      ×
+    </button>
+  }
+</div>
+@if (open()) {
+  <div class="dropdown" (mousedown)="$event.preventDefault()">
+    @if (areas.isLoading()) {
+      <p role="status">Loading locations…</p>
+    } @else if (areas.error()) {
+      <p role="alert">
+        Couldn’t load locations. <button type="button" (click)="areas.reload()">Try again</button>
+      </p>
+    } @else if (!matches().length) {
+      <p role="status">No matching location. Try a different country or region.</p>
+    }
+    <div role="listbox" id="area-options" aria-label="Locations">
+      @for (item of matches(); track item; let i = $index) {
+        <div
+          role="option"
+          [id]="'area-' + i"
+          [attr.aria-selected]="active() === i"
+          (click)="select(item); input.blur()"
+        >
+          <span>{{ label(item) }}</span>
+          <small>{{ item.region ? 'Region' : 'Country' }}</small>
+        </div>
+      }
+    </div>
+  </div>
+}

@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 
 import {
+  MapArea,
   MapSource,
   PantryRecipes,
   RecipeCard,
@@ -23,8 +24,15 @@ export class RecipeApi {
     return this.http.get<RecipeDetails>(this.baseUrl + '/' + encodeURIComponent(id));
   }
 
-  getMarkers(source: MapSource) {
-    return this.http.get<RecipeMarker[]>(this.baseUrl + '/map', { params: { source } });
+  getMapAreas() {
+    return this.http.get<MapArea[]>(this.baseUrl + '/map/areas');
+  }
+
+  getMarkers(source: MapSource, area: MapArea | null = null) {
+    const params: Record<string, string> = { source };
+    if (area?.country) params['country'] = area.country;
+    if (area?.region) params['region'] = area.region;
+    return this.http.get<RecipeMarker[]>(this.baseUrl + '/map', { params });
   }
 
   getPantryRecipes() {

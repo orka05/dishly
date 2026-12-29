@@ -2,7 +2,6 @@ package com.dishly.service.impl;
 
 import java.time.Duration;
 import java.util.Optional;
-import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -19,8 +18,6 @@ import com.dishly.service.OriginGeocoder;
 @Service
 public class OriginGeocoderImpl implements OriginGeocoder {
 
-	private static final Pattern PLACE = Pattern.compile("(?=.*\\p{L})[\\p{L}\\p{M}\\p{N}\\p{Zs}\\p{Pd}.,'’()&]+");
-
 	private final RestClient client;
 	private long nextRequest = System.nanoTime();
 
@@ -34,7 +31,7 @@ public class OriginGeocoderImpl implements OriginGeocoder {
 
 	@Override
 	public Point locate(String country, String region, String city) {
-		if (Stream.of(country, region, city).anyMatch(value -> value != null && !PLACE.matcher(value).matches())) {
+		if (Stream.of(country, region, city).anyMatch(value -> value != null && !PlaceName.isValid(value))) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Enter place names only for the recipe origin.");
 		}
 		reserveRequest();
